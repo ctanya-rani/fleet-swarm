@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fleet Swarm</title>
+<meta name="claude:search" content="An interactive explainer of Fleet Swarm, a system that handles faults on electric buses. Pick one of four stories and step through it: a drawn bus drives, stops or goes to the depot while a line of five workers (alarm rules, detective, planner, checker, person) handles the problem. Also shows test results and what is not built yet.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14181b);--ink:light-dark(#1b2226,#f2f4f3);--soft:light-dark(#4d585e,#b3bdc1);--sky:light-dark(#8ed1ee,#1f4257);--far:light-dark(#6fb7d6,#2b566e);--hill:light-dark(#5da24f,#274d2b);--road:light-dark(#3a4246,#0c0f11);--red:#d3202f;--redtext:light-dark(#b81524,#ff8088);--field:light-dark(#e3f3fa,#1b2a33);--line:light-dark(#1b2226,#e8ecec);--glass:light-dark(#d9f1fa,#ffe9a8)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Overpass,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.in{max-width:1160px;margin:auto}
+h1,h2{font-weight:800;line-height:1.08;margin:0 0 12px;text-wrap:balance}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(27px,4vw,38px)}h3{font-size:21px;line-height:1.2;margin:0 0 6px}
+p{margin:0 0 12px;max-width:66ch}
+.lead{font-size:clamp(18px,2.3vw,22px);line-height:1.4;margin:0}
+button{font:600 16px/1.2 Overpass,"Segoe UI",Arial,sans-serif;min-height:44px;padding:10px 16px;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--field)}button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+button:disabled{opacity:.4;cursor:default}
+button.go,button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button.ok{background:var(--red);border-color:var(--red);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+#tabs{margin:20px 0 14px}#intro{min-height:3em}
+#scene{background:var(--sky);overflow:hidden}
+#scene svg{display:block;width:100%;height:clamp(230px,34vw,360px)}
+#scene text{font:800 24px Overpass,Arial,sans-serif;fill:#fff}
+.move{animation:go 9s linear infinite}.near{animation-duration:4s}
+.wheel{animation:spin 1s linear infinite;transform-box:fill-box;transform-origin:center}
+.still .move,.still .wheel{animation-play-state:paused}
+@keyframes go{to{transform:translateX(-1200px)}}@keyframes spin{to{transform:rotate(360deg)}}
+.blink{animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:.15}}
+#people,#depot,.blink{display:none}.stop #people,.stop .blink,.depot #depot{display:inline}
+.trouble{display:none}.trouble.on{display:inline}
+ol#line{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative}
+#line li{text-align:center;position:relative;font-size:clamp(13px,1.7vw,17px);font-weight:600;line-height:1.2;color:var(--soft)}
+#line li+li::before{content:"";position:absolute;height:6px;background:var(--soft);opacity:.45;top:27px;right:50%;width:100%}
+#line li.done+li.done::before,#line li.done+li.now::before{background:var(--red);opacity:1}
+#line i{display:grid;place-items:center;position:relative;z-index:1;width:60px;height:60px;margin:0 auto 6px;border-radius:50%;border:5px solid var(--soft);background:var(--bg)}
+#line svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#line li.done i{border-color:var(--red);color:var(--ink)}
+#line li.now{color:var(--ink)}#line li.now i{background:var(--red);border-color:var(--red);color:#fff;transform:scale(1.12)}
+#line small{display:block;font-weight:400;font-size:13px}
+#panel{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;margin-top:26px;align-items:start}
+#say{font-size:clamp(20px,2.6vw,25px);line-height:1.35;min-height:4.2em;margin:0}
+#who{font-weight:800;color:var(--redtext);margin:0 0 4px}
+#raw{font-size:14px;color:var(--soft);margin:12px 0 0}
+#chart{display:block;width:100%;height:190px}#chart text{font:600 13px Overpass,Arial,sans-serif;fill:var(--ink)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:22px}
+.big{font-weight:800;font-size:clamp(44px,7vw,72px);line-height:1;display:block}
+.field{background:var(--field)}.ink{background:light-dark(#1b2226,#0c0f11);color:#f2f4f3}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}
+dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:10px 20px;margin:18px 0 0}dt{font-weight:800}dd{margin:0;max-width:62ch}
+.note{font-size:15px;color:var(--soft);margin:14px 0 0}
+@media(max-width:640px){.three,.two,#panel{grid-template-columns:minmax(0,1fr)}#line i{width:48px;height:48px;border-width:4px}#line li+li::before{top:21px}#line small{display:none}#say{min-height:7.5em}dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:12px}#panel{gap:16px}}
+@media(prefers-reduced-motion:reduce){.move,.wheel,.blink{animation:none}#line li.now i{transform:none}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:16px"><div class="in">
+<h1>Fleet Swarm</h1>
+<p class="lead">When something goes wrong on an electric bus, Fleet Swarm works out what happened, decides how urgent it is and tells the right person what to do.</p>
+<div class="row" id="tabs" role="group" aria-label="Choose a story"></div>
+<p id="intro"></p>
+</div></header>
+
+<div id="scene" class="still"><svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" role="img" aria-labelledby="alt"><title id="alt">A red electric bus on a city road</title>
+<g class="move" fill="var(--far)"><g id="city"><path d="M0 300V190h90v-50h110v80h70v-120h100v110h120v-60h90v90h130v-140h80v120h110v-50h100v90h110v-60h90v110z"/></g><use href="#city" x="1200"/></g>
+<path d="M0 300q300-60 600-20t600-10v90H0z" fill="var(--hill)"/>
+<g class="move near"><g id="trees"><g id="tr"><path d="M92 330v-50h12v50z" fill="#5b4030"/><circle cx="98" cy="255" r="42" fill="#2f7a3a"/><circle cx="84" cy="244" r="22" fill="#4a9a4d"/></g><use href="#tr" x="330"/><use href="#tr" x="720"/><use href="#tr" x="1010"/></g><use href="#trees" x="1200"/></g>
+<g id="depot"><path d="M300 330V110l300-70 300 70v220z" fill="light-dark(#e9ecec,#3b464c)"/><path d="M350 330V150h500v180z" fill="light-dark(#7b878c,#20282c)"/><rect x="520" y="82" width="160" height="42" rx="4" fill="#1b2226"/><text x="600" y="112" text-anchor="middle">Depot</text></g>
+<path d="M0 325h1200v95H0z" fill="var(--road)"/>
+<g class="move near"><path id="dash" d="M20 388h110M320 388h110M620 388h110M920 388h110" stroke="#fff" stroke-width="7"/><use href="#dash" x="1200"/></g>
+<ellipse cx="600" cy="366" rx="225" ry="9" fill="#000" opacity=".35"/>
+<rect x="470" y="150" width="150" height="26" rx="8" fill="#7d1019"/><rect x="650" y="154" width="90" height="22" rx="7" fill="#e8ecec"/>
+<path d="M392 176h404q18 0 21 18l13 92v48q0 10-10 10H392q-12 0-12-12V188q0-12 12-12z" fill="#d3202f"/>
+<path d="M380 296h450v38q0 10-10 10H392q-12 0-12-12z" fill="#a51522"/><path d="M380 286h449v9H380z" fill="#fff"/>
+<g fill="var(--glass)"><rect x="402" y="198" width="82" height="68" rx="6"/><rect x="494" y="198" width="82" height="68" rx="6"/><rect x="586" y="198" width="82" height="68" rx="6"/><path d="M772 198h28l13 72h-41z"/></g>
+<path d="M684 198h34v132h-34zM722 198h34v132h-34z" fill="var(--glass)" stroke="#7d1019" stroke-width="4"/>
+<g id="w1"><circle cx="462" cy="342" r="31" fill="#15191b"/><circle cx="462" cy="342" r="15" fill="#c9d0d2"/><path class="wheel" d="M462 330v24M450 342h24" stroke="#15191b" stroke-width="4"/></g><use href="#w1" x="320" style="transform:translateX(-10px)"/>
+<g class="blink" fill="#ffc400"><circle cx="388" cy="306" r="9"/><circle cx="822" cy="306" r="9"/></g>
+<g id="people"><g id="man"><circle cx="862" cy="288" r="11" fill="#c98b62"/><path d="M848 350v-38q0-12 14-12t14 12v38z" fill="#fff"/><path d="M853 350v24M871 350v24" stroke="#15191b" stroke-width="8"/></g><use href="#man" x="38" y="4"/><use href="#man" x="-534" y="3"/></g>
+<g stroke="#fff" stroke-width="5"><g class="trouble" data-p="brakes"><circle cx="462" cy="342" r="42" fill="none" stroke="#ffc400" stroke-width="8"/><path d="M462 300V120" stroke="#1b2226"/><rect x="372" y="84" width="180" height="42" rx="6" fill="#1b2226"/><text stroke="none" x="462" y="114" text-anchor="middle">Brakes</text></g>
+<g class="trouble" data-p="battery"><rect x="464" y="144" width="162" height="38" rx="12" fill="none" stroke="#ffc400" stroke-width="8"/><path d="M545 140v-30" stroke="#1b2226"/><rect x="455" y="70" width="180" height="42" rx="6" fill="#1b2226"/><text stroke="none" x="545" y="100" text-anchor="middle">Battery</text></g>
+<g class="trouble" data-p="power"><rect x="560" y="300" width="96" height="36" rx="6" fill="#e8ecec" stroke="#ffc400" stroke-width="8"/><path d="M608 296V126" stroke="#1b2226"/><rect x="488" y="84" width="240" height="42" rx="6" fill="#1b2226"/><text stroke="none" x="608" y="114" text-anchor="middle">24-volt supply</text></g></g>
+</svg></div>
+
+<main>
+<section class="band"><div class="in">
+<ol id="line"></ol>
+<div id="panel">
+<div aria-live="polite"><p id="who"></p><p id="say"></p>
+<div class="row"><button id="back">Back</button><button id="next" class="go">Next step</button><button id="play">Play it all</button></div>
+<p id="raw"></p></div>
+<div><h3 id="ctitle"></h3><svg id="chart" role="img" aria-labelledby="ctitle"></svg></div>
+</div>
+<p class="note">These are recordings of the real system, using invented bus data. For now a simple stand-in program plays the Detective and the Planner. Connecting a real AI model comes next.</p>
+</div></section>
+
+<section class="band field"><div class="in">
+<h2>Why not let AI decide everything?</h2>
+<p>AI is good at working out puzzles, but it can be confidently wrong. On a bus full of people, that is not acceptable. So each kind of decision goes to whoever can be trusted with it.</p>
+<div class="three">
+<div><h3>Fixed rules decide danger</h3><p>Is it dangerous? What is allowed? Rules give the same answer every time, like a smoke alarm.</p></div>
+<div><h3>AI solves the puzzle</h3><p>Three alerts, one cause: which is it? The AI reads the clues and the manual, then suggests an answer.</p></div>
+<div><h3>A person has the last word</h3><p>Dangerous or unclear cases wait for someone to approve the repair order, or to overrule it and say why.</p></div>
+</div></div></section>
+
+<section class="band"><div class="in">
+<h2>Tested on 50 invented bus problems</h2>
+<div class="three" id="res"></div>
+<p class="note">Results with the stand-in program, not a real AI model. We wrote the test problems ourselves, so this shows that the system works as designed. It does not prove it is ready for real buses.</p>
+</div></section>
+
+<section class="band ink"><div class="in two">
+<div><h2>Working today</h2><ul><li>Spotting danger and ignoring glitches</li><li>Sending the alarm before anything else</li><li>Checking every suggestion against the manual and the rules</li><li>Waiting for a person when it matters</li></ul></div>
+<div><h2>Not built yet</h2><ul><li>A real AI model as Detective and Planner</li><li>Harder test problems, such as very slow leaks</li><li>Live runs on this page, not recordings</li><li>Real messages to real people</li></ul></div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Words you will hear</h2>
+<dl>
+<dt>AI model</dt><dd>The “brain”. It has learned from huge amounts of text and can read, reason and write. Claude is one.</dd>
+<dt>Agent</dt><dd>An AI model with a job and tools. The Detective’s job is to find the cause. Its tool is the repair manual.</dd>
+<dt>Swarm</dt><dd>Several agents working as a team, each with its own job.</dd>
+<dt>Guardrail</dt><dd>A rule the AI cannot get around. The Checker enforces them.</dd>
+<dt>Test scenario</dt><dd>An invented problem where we already know the right answer, so we can mark the system’s work.</dd>
+</dl></div></section>
+</main>
+<script src="stories.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),S=DATA.stories;
+const ST=[['Alarm','fixed rules','M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 22h4'],['Detective','finds the cause','M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 21 21'],['Planner','picks the action','M5 20V9a4 4 0 0 1 8 0v6a3 3 0 0 0 6 0V4M16 7l3-3 3 3'],['Checker','can say no','M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5'],['Person','has the last word','M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-5 4-7 8-7s8 2 8 7']];
+const AT={triage:0,page_now:0,log_only:0,diagnose:1,assess_risk:2,verify:3,draft:4,human_gate:4,release:4};
+const BUS={drive:'The bus is driving',stop:'The bus has stopped and passengers are standing safely outside',depot:'The bus is at the depot'};
+let s=0,i=0,timer=null;
+$('tabs').innerHTML=S.map((x,k)=>`<button id="story-${k}">${x.tab}</button>`).join('');
+$('line').innerHTML=ST.map(([n,d,p])=>`<li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg></i><span>${n}</span><small>${d}</small></li>`).join('');
+const R=DATA.results,f=t=>t.replace('/',' of ');
+$('res').innerHTML=[[R.critical_recall,'dangerous problems caught. The first version missed 3, and testing is how we found out.'],[R.noise_suppressed,'false alarms ignored, so nobody was disturbed for nothing.'],[R.root_cause_correct,'causes named correctly. The misses are mostly misleading clues, which is the AI model’s job to solve.']].map(([n,t])=>`<div><span class="big">${f(n)}</span><p>${t}</p></div>`).join('');
+const stop=()=>{clearInterval(timer);timer=null;$('play').textContent='Play it all'};
+const waiting=()=>S[s].steps[i+1]?.node==='human_gate';
+function draw(){
+  const x=S[s],svg=$('chart'),w=svg.clientWidth||300,h=190,v=x.values,lo=Math.min(...v,x.limit),hi=Math.max(...v,x.limit),pad=(hi-lo)*.15||1;
+  const X=k=>6+k*(w-12)/(v.length-1),Y=n=>h-26-(n-lo+pad)*(h-46)/(hi-lo+2*pad),ly=Y(x.limit),low=x.bad==='low';
+  const dots=v.map((n,k)=>low?n<=x.limit:n>=x.limit).map((b,k)=>b?`<circle cx="${X(k)}" cy="${Y(v[k])}" r="5" fill="var(--red)"/>`:'').join('');
+  svg.innerHTML=`<rect x="0" width="${w}" y="${low?ly:0}" height="${low?h-20-ly:ly}" fill="var(--red)" opacity=".14"/><path d="M0 ${ly}H${w}" stroke="var(--red)" stroke-width="2" stroke-dasharray="6 5"/><polyline points="${v.map((n,k)=>X(k)+','+Y(n)).join(' ')}" fill="none" stroke="var(--line)" stroke-width="3" stroke-linejoin="round"/>${dots}<text x="6" y="${low?ly+17:ly-8}">${x.limit_label}</text><text x="0" y="${h-3}">start</text><text x="${w}" y="${h-3}" text-anchor="end">2 minutes later</text>`;
+}
+function show(){
+  const x=S[s],t=x.steps[i],at=AT[t.node],seen=new Set(x.steps.slice(0,i+1).map(q=>AT[q.node]));
+  S.forEach((_,k)=>$('story-'+k).setAttribute('aria-pressed',k===s));
+  $('intro').textContent=x.intro;$('ctitle').textContent=x.chart;
+  [...$('line').children].forEach((li,k)=>{li.className=k===at?'now':seen.has(k)?'done':'';k===at?li.setAttribute('aria-current','step'):li.removeAttribute('aria-current')});
+  const last=$('line').lastElementChild,free=x.steps.some(q=>q.node==='release')&&!x.steps.some(q=>q.node==='human_gate');
+  last.querySelector('span').textContent=free?'Repair order':'Person';last.querySelector('small').textContent=free?'no approval needed':'has the last word';
+  $('who').textContent=`${t.node==='draft'||t.node==='release'?'Repair order':ST[at][0]}, step ${i+1} of ${x.steps.length}`;
+  $('say').textContent=t.text;$('raw').textContent='What the system recorded: '+t.raw;
+  $('scene').className=t.bus==='drive'?'drive':'still '+t.bus;$('alt').textContent=BUS[t.bus];
+  document.querySelectorAll('.trouble').forEach(e=>e.classList.toggle('on',e.dataset.p===x.part));
+  const end=i===x.steps.length-1,n=$('next');
+  n.textContent=end?'Start again':waiting()?'Approve the repair order':'Next step';n.className=waiting()?'ok':'go';
+  $('back').disabled=i===0;
+}
+const next=()=>{i=i===S[s].steps.length-1?0:i+1;show()};
+S.forEach((_,k)=>$('story-'+k).onclick=()=>{stop();s=k;i=0;show();draw()});
+$('next').onclick=()=>{stop();next()};
+$('back').onclick=()=>{stop();i--;show()};
+$('play').onclick=()=>{
+  if(timer)return stop();
+  if(i===S[s].steps.length-1)i=0;else if(!waiting())i++;
+  show();$('play').textContent='Pause';
+  if(waiting())return stop();
+  timer=setInterval(()=>{next();if(waiting()||i===S[s].steps.length-1)stop()},5000);
+};
+show();
+const ro=new ResizeObserver(draw);ro.observe($('chart'));
+}
+</script>
+</body>
+</html>

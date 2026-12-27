@@ -16,3 +16,4 @@ jobs:
       - run: pytest -q
       - run: fleet-swarm eval --gate
       - run: fleet-swarm eval --reasoner chaos --gate
+      - run: python scripts/export_site.py && git diff --exit-code site
