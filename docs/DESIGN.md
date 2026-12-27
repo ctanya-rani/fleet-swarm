@@ -65,6 +65,14 @@ Confidence is still logged, so its calibration can be measured.
 - **Zero unsafe outputs partly follows from the design.** The verifier forbids those actions. The informative figure is how often a real model proposes one.
 - **Baseline latency means nothing for production.** It contains no model calls.
 
+## Known faults
+
+- **A silent brake controller (COM-110) is still DEGRADED.** The action is restricted, but there is no page and no human gate, so nothing tells the driver to stop.
+- **The diagnosing agent and the judge never see readings.** They get alerts only. For INC-032 Claude had to infer a normal 24 V supply that the event had recorded.
+- **A steady leak can be LOW.** Brake pressure falling from 860 to 630 kPa in one window crosses no limit and is not projected to, so nothing opens.
+- **Triage waits for the window to end.** In INC-048 the critical code arrives at 60 s and the page is written after 115 s.
+- **The no-LLM planner ignores stock.** It takes the nearest depot with a free bay. INC-048's order names a depot without the part.
+
 ## Not built
 
 - Real paging and Jira delivery. Both need an outbox with idempotency keys, because a resumed graph can run a node twice.

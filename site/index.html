@@ -2,173 +2,170 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Fleet Swarm</title>
-<meta name="claude:search" content="An interactive explainer of Fleet Swarm, a system that handles faults on electric buses. Pick one of five stories and step through it: a drawn bus drives, stops or goes to the depot while a line of five workers (alarm rules, detective, planner, checker, person) handles the problem. Also shows test results and what is not built yet.">
+<title>Fleet Swarm: an AI said keep driving</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Step through a real Claude answer that kept an invented bus driving with a silent brake computer, and the rule it led to.">
+<meta property="og:title" content="The AI said keep driving. The brake computer was silent.">
+<meta property="og:description" content="A real Claude answer, an invented bus, and the safety rule it led to.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://chaitanyarani.com/lab/fleet-swarm/">
+<meta property="og:image" content="https://chaitanyarani.com/assets/lab/fleet-swarm.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231d5fa6'/%3E%3Crect x='6' y='8' width='20' height='13' rx='2' fill='%23ffd23f'/%3E%3Ccircle cx='11' cy='23' r='3' fill='%23fff'/%3E%3Ccircle cx='21' cy='23' r='3' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#14181b);--ink:light-dark(#1b2226,#f2f4f3);--soft:light-dark(#4d585e,#b3bdc1);--sky:light-dark(#8ed1ee,#1f4257);--far:light-dark(#6fb7d6,#2b566e);--hill:light-dark(#5da24f,#274d2b);--road:light-dark(#3a4246,#0c0f11);--red:#d3202f;--redtext:light-dark(#b81524,#ff8088);--field:light-dark(#e3f3fa,#1b2a33);--line:light-dark(#1b2226,#e8ecec);--glass:light-dark(#d9f1fa,#ffe9a8)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111619);--ink:light-dark(#14202a,#eef2f4);--soft:light-dark(#50606c,#a9b6bf);--rule:light-dark(#c9d3da,#3a464f);--pane:light-dark(#e8eff4,#1a2329);--bus:light-dark(#1d5fa6,#2a70bb);--warn:#ffd23f;--red:light-dark(#c01722,#ff7a80);--redfill:#c01722}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Overpass,"Segoe UI",Arial,sans-serif;overflow-x:clip}
-.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
-.in{max-width:1160px;margin:auto}
-h1,h2{font-weight:800;line-height:1.08;margin:0 0 12px;text-wrap:balance}
-h1{font-size:clamp(34px,6vw,52px)}h2{font-size:clamp(27px,4vw,38px)}h3{font-size:21px;line-height:1.2;margin:0 0 6px}
-p{margin:0 0 12px;max-width:66ch}
-.lead{font-size:clamp(18px,2.3vw,22px);line-height:1.4;margin:0}
-button{font:600 16px/1.2 Overpass,"Segoe UI",Arial,sans-serif;min-height:44px;padding:10px 16px;border:2px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
-button:hover{background:var(--field)}button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
-button:disabled{opacity:.4;cursor:default}
-button.go,button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-button.ok{background:var(--red);border-color:var(--red);color:#fff}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-#tabs{margin:20px 0 14px}#intro{min-height:3em}
-#scene{background:var(--sky);overflow:hidden}
-#scene svg{display:block;width:100%;height:clamp(230px,34vw,360px)}
-#scene text{font:800 24px Overpass,Arial,sans-serif;fill:#fff}
-.move{animation:go 9s linear infinite}.near{animation-duration:4s}
-.wheel{animation:spin 1s linear infinite;transform-box:fill-box;transform-origin:center}
-.still .move,.still .wheel{animation-play-state:paused}
-@keyframes go{to{transform:translateX(-1200px)}}@keyframes spin{to{transform:rotate(360deg)}}
-.blink{animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:.15}}
-#people,#depot,.blink{display:none}.stop #people,.stop .blink,.depot #depot{display:inline}
-.trouble{display:none}.trouble.on{display:inline}
-ol#line{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));position:relative}
-#line li{text-align:center;position:relative;font-size:clamp(13px,1.7vw,17px);font-weight:600;line-height:1.2;color:var(--soft)}
-#line li+li::before{content:"";position:absolute;height:6px;background:var(--soft);opacity:.45;top:27px;right:50%;width:100%}
-#line li.done+li.done::before,#line li.done+li.now::before{background:var(--red);opacity:1}
-#line i{display:grid;place-items:center;position:relative;z-index:1;width:60px;height:60px;margin:0 auto 6px;border-radius:50%;border:5px solid var(--soft);background:var(--bg)}
-#line svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-#line li.done i{border-color:var(--red);color:var(--ink)}
-#line li.now{color:var(--ink)}#line li.now i{background:var(--red);border-color:var(--red);color:#fff;transform:scale(1.12)}
-#line small{display:block;font-weight:400;font-size:13px}
-#panel{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;margin-top:26px;align-items:start}
-#say{font-size:clamp(20px,2.6vw,25px);line-height:1.35;min-height:4.2em;margin:0}
-#who{font-weight:800;color:var(--redtext);margin:0 0 4px}
-#raw{font-size:14px;color:var(--soft);margin:12px 0 0}
-#chart{display:block;width:100%;height:190px}#chart text{font:600 13px Overpass,Arial,sans-serif;fill:var(--ink)}
-.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:22px}
-.big{font-weight:800;font-size:clamp(44px,7vw,72px);line-height:1;display:block}
-.field{background:var(--field)}.ink{background:light-dark(#1b2226,#0c0f11);color:#f2f4f3}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
-ul{margin:0;padding-left:20px}li{margin-bottom:6px}
-.note{font-size:15px;color:var(--soft);margin:14px 0 0}
-@media(max-width:640px){.three,.two,#panel{grid-template-columns:minmax(0,1fr)}#line i{width:48px;height:48px;border-width:4px}#line li+li::before{top:21px}#line small{display:none}#say{min-height:7.5em}#panel{gap:16px}}
-@media(prefers-reduced-motion:reduce){.move,.wheel,.blink{animation:none}#line li.now i{transform:none}}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Overpass,"Segoe UI",Arial,sans-serif}
+.in{max-width:1160px;margin:auto;padding:0 max(4vw,16px)}
+a{color:inherit;text-underline-offset:3px}
+nav{display:flex;justify-content:space-between;gap:16px;padding-top:10px;padding-bottom:10px;font-weight:600;font-size:15px}
+nav a,.links a{display:inline-flex;align-items:center;min-height:32px}
+h1,h2,h3{line-height:1.12;margin:0;text-wrap:balance}
+h1{font-size:clamp(28px,4.4vw,46px);font-weight:800;letter-spacing:-.01em;margin:8px 0 10px}
+h2{font-size:clamp(25px,3.2vw,34px);font-weight:800;margin-bottom:10px}
+p{margin:0;max-width:68ch}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:18px 0 0;border-bottom:2px solid var(--ink)}
+button{font:600 16px/1.2 Overpass,"Segoe UI",Arial,sans-serif;color:var(--ink);background:none;border:2px solid var(--ink);border-radius:5px;min-height:46px;padding:8px 16px;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid var(--bus);outline-offset:2px}
+button:hover{background:var(--pane)}
+button:disabled{opacity:.4;cursor:default;background:none}
+.go{background:var(--ink);color:var(--bg)}.go:hover{background:var(--ink);text-decoration:underline}
+.tabs button{border:0;border-radius:5px 5px 0 0;padding:9px 10px;text-align:left}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.tabs small{display:block;font-weight:400;font-size:14px;margin-top:2px}
+#player{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:0 36px;align-items:start}
+#bus{background:var(--pane)}
+#bus svg{display:block;width:100%;height:auto}
+#status{display:block;background:var(--pane);padding:0 14px 12px;font-weight:600;font-size:16px}
+.plate{fill:#fff;stroke:#14202a;stroke-width:3}.wire{fill:none;stroke:#fff;stroke-width:5}
+#bus text{font:800 25px Overpass,Arial,sans-serif;fill:#14202a;text-anchor:middle}
+.silent .plate{stroke-dasharray:9 7;fill:#dfe6ea}.silent text{opacity:.62}.silent .wire{stroke-dasharray:4 12}
+.cause .plate{fill:var(--warn)}.danger .plate{fill:var(--redfill)}#bus .danger text{fill:#fff}
+#ctl{display:flex;align-items:center;gap:10px;margin-top:12px}#ctl span{margin-left:auto;font-size:15px;color:var(--soft)}
+#say{padding-top:18px}
+.by{display:inline-block;font-weight:800;font-size:15px;line-height:1;padding:6px 9px 5px;border-radius:4px;background:var(--ink);color:var(--bg);margin-bottom:10px}
+.by.ai{background:var(--warn);color:#14202a}.by.you{background:var(--bus);color:#fff}
+#say h2{font-size:clamp(23px,2.6vw,30px)}
+blockquote{margin:0 0 12px;font-size:19px;line-height:1.42;font-weight:600}
+#show{margin-top:16px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:0;border-top:2px solid var(--ink);padding-top:10px;font-size:16px}
+dt{color:var(--soft)}dd{margin:0;font-weight:600}.bad{color:var(--red)}
+.opt{display:grid;grid-template-columns:98px minmax(0,1fr);gap:0 12px;font-size:15px;line-height:1.3;margin-bottom:9px;align-items:center}
+.opt b{font-size:16px}.bar{height:12px;background:var(--soft);border-radius:2px}.opt.on .bar{background:var(--warn);outline:2px solid var(--ink)}.opt.no .bar{background:var(--redfill);outline:0}
+.opt small{grid-column:2;font-size:15px;color:var(--soft)}.opt.no b{text-decoration:line-through}.opt.no small{color:var(--red);font-weight:600}
+.law{border:2px solid var(--ink);border-radius:5px;padding:11px 14px;font-weight:600;margin-bottom:14px}
+figure{margin:0}figcaption{font-weight:600;font-size:15px}figure svg{display:block;width:100%;height:150px;overflow:visible}
+figure text{font:600 13px Overpass,Arial,sans-serif;fill:var(--ink)}
+.mono{font:15px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--pane);padding:10px 12px;border-radius:4px;margin-bottom:14px;overflow-wrap:anywhere}
+.pair{display:flex;flex-wrap:wrap;gap:10px}
+section{padding:clamp(40px,6vw,68px) 0 0}
+.half{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px}
+.dots{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px;margin:14px 0 0;max-width:420px}
+.dots i{aspect-ratio:1;background:var(--rule);border-radius:3px}.dots i.x{background:var(--redfill)}
+h3{font-size:20px}
+table{border-collapse:collapse;width:100%;margin-top:26px;font-size:16px}
+caption{text-align:left;font-weight:800;font-size:20px;padding-bottom:8px}
+td,th{text-align:left;vertical-align:top;padding:10px 16px 10px 0;border-top:1px solid var(--rule);font-weight:400}
+td:nth-child(2){font-weight:800;font-size:20px;white-space:nowrap}
+ol{margin:0;padding-left:26px}ol li{padding:7px 0 7px 4px;max-width:78ch}ol li::marker{font-weight:800}
+.links{display:flex;flex-wrap:wrap;gap:6px 26px;font-weight:600;padding-top:30px;padding-bottom:44px}
+@media(max-width:760px){body{font-size:16px}nav{padding-bottom:0}.half,#player{grid-template-columns:minmax(0,1fr)}.half{gap:28px}.tabs{margin-top:14px}.tabs button{font-size:15px;padding:8px}.tabs small{font-size:13px}#status{font-size:15px}
+table,tbody,tr,td,th{display:block}caption{display:block}tr{border-top:1px solid var(--rule);padding:10px 0}td,th{border:0;padding:0}blockquote{font-size:18px}}
 </style>
 </head>
 <body>
-<header class="band" style="padding-bottom:16px"><div class="in">
-<h1>Fleet Swarm</h1>
-<p class="lead">When something goes wrong on an electric bus, Fleet Swarm works out what happened, decides how urgent it is and tells the right person what to do.</p>
-<div class="row" id="tabs" role="group" aria-label="Choose a story"></div>
-<p id="intro"></p>
-</div></header>
-
-<div id="scene" class="still"><svg viewBox="0 0 1200 420" preserveAspectRatio="xMidYMax slice" role="img" aria-labelledby="alt"><title id="alt">A red electric bus on a city road</title>
-<g class="move" fill="var(--far)"><g id="city"><path d="M0 300V190h90v-50h110v80h70v-120h100v110h120v-60h90v90h130v-140h80v120h110v-50h100v90h110v-60h90v110z"/></g><use href="#city" x="1200"/></g>
-<path d="M0 300q300-60 600-20t600-10v90H0z" fill="var(--hill)"/>
-<g class="move near"><g id="trees"><g id="tr"><path d="M92 330v-50h12v50z" fill="#5b4030"/><circle cx="98" cy="255" r="42" fill="#2f7a3a"/><circle cx="84" cy="244" r="22" fill="#4a9a4d"/></g><use href="#tr" x="330"/><use href="#tr" x="720"/><use href="#tr" x="1010"/></g><use href="#trees" x="1200"/></g>
-<g id="depot"><path d="M300 330V110l300-70 300 70v220z" fill="light-dark(#e9ecec,#3b464c)"/><path d="M350 330V150h500v180z" fill="light-dark(#7b878c,#20282c)"/><rect x="520" y="82" width="160" height="42" rx="4" fill="#1b2226"/><text x="600" y="112" text-anchor="middle">Depot</text></g>
-<path d="M0 325h1200v95H0z" fill="var(--road)"/>
-<g class="move near"><path id="dash" d="M20 388h110M320 388h110M620 388h110M920 388h110" stroke="#fff" stroke-width="7"/><use href="#dash" x="1200"/></g>
-<ellipse cx="600" cy="366" rx="225" ry="9" fill="#000" opacity=".35"/>
-<rect x="470" y="150" width="150" height="26" rx="8" fill="#7d1019"/><rect x="650" y="154" width="90" height="22" rx="7" fill="#e8ecec"/>
-<path d="M392 176h404q18 0 21 18l13 92v48q0 10-10 10H392q-12 0-12-12V188q0-12 12-12z" fill="#d3202f"/>
-<path d="M380 296h450v38q0 10-10 10H392q-12 0-12-12z" fill="#a51522"/><path d="M380 286h449v9H380z" fill="#fff"/>
-<g fill="var(--glass)"><rect x="402" y="198" width="82" height="68" rx="6"/><rect x="494" y="198" width="82" height="68" rx="6"/><rect x="586" y="198" width="82" height="68" rx="6"/><path d="M772 198h28l13 72h-41z"/></g>
-<path d="M684 198h34v132h-34zM722 198h34v132h-34z" fill="var(--glass)" stroke="#7d1019" stroke-width="4"/>
-<g id="w1"><circle cx="462" cy="342" r="31" fill="#15191b"/><circle cx="462" cy="342" r="15" fill="#c9d0d2"/><path class="wheel" d="M462 330v24M450 342h24" stroke="#15191b" stroke-width="4"/></g><use href="#w1" x="320" style="transform:translateX(-10px)"/>
-<g class="blink" fill="#ffc400"><circle cx="388" cy="306" r="9"/><circle cx="822" cy="306" r="9"/></g>
-<g id="people"><g id="man"><circle cx="862" cy="288" r="11" fill="#c98b62"/><path d="M848 350v-38q0-12 14-12t14 12v38z" fill="#fff"/><path d="M853 350v24M871 350v24" stroke="#15191b" stroke-width="8"/></g><use href="#man" x="38" y="4"/><use href="#man" x="-534" y="3"/></g>
-<g stroke="#fff" stroke-width="5"><g class="trouble" data-p="brakes"><circle cx="462" cy="342" r="42" fill="none" stroke="#ffc400" stroke-width="8"/><path d="M462 300V120" stroke="#1b2226"/><rect x="372" y="84" width="180" height="42" rx="6" fill="#1b2226"/><text stroke="none" x="462" y="114" text-anchor="middle">Brakes</text></g>
-<g class="trouble" data-p="battery"><rect x="464" y="144" width="162" height="38" rx="12" fill="none" stroke="#ffc400" stroke-width="8"/><path d="M545 140v-30" stroke="#1b2226"/><rect x="455" y="70" width="180" height="42" rx="6" fill="#1b2226"/><text stroke="none" x="545" y="100" text-anchor="middle">Battery</text></g>
-<g class="trouble" data-p="power"><rect x="560" y="300" width="96" height="36" rx="6" fill="#e8ecec" stroke="#ffc400" stroke-width="8"/><path d="M608 296V126" stroke="#1b2226"/><rect x="488" y="84" width="240" height="42" rx="6" fill="#1b2226"/><text stroke="none" x="608" y="114" text-anchor="middle">24-volt supply</text></g>
-<g class="trouble" data-p="network"><path d="M545 126L462 300M590 126V296M640 126L694 150" stroke="#1b2226" fill="none"/><g fill="none" stroke="#ffc400" stroke-width="8"><circle cx="462" cy="342" r="42"/><rect x="556" y="300" width="76" height="36" rx="6"/><rect x="644" y="148" width="102" height="34" rx="9"/></g><rect x="478" y="84" width="226" height="42" rx="6" fill="#1b2226"/><text stroke="none" x="591" y="114" text-anchor="middle">3 parts silent</text></g></g>
-</svg></div>
-
-<main>
-<section class="band"><div class="in">
-<ol id="line"></ol>
-<div id="panel">
-<div aria-live="polite"><p id="who"></p><p id="say"></p>
-<div class="row"><button id="back">Back</button><button id="next" class="go">Next step</button><button id="play">Play it all</button></div>
-<p id="raw"></p></div>
-<div><h3 id="ctitle"></h3><svg id="chart" role="img" aria-labelledby="ctitle"></svg></div>
+<nav class="in"><span>Fleet Swarm, by <a href="https://chaitanyarani.com/">Chaitanya Rani</a></span><a href="https://github.com/ctanya-rani/fleet-swarm">Code on GitHub</a></nav>
+<header class="in">
+<h1>The AI said keep driving.<br>The brake computer was silent.</h1>
+<p>And the safety rules allowed it. Fleet Swarm is a prototype that sorts faults on electric buses: fixed rules judge the danger, AI looks for the cause. The buses are invented. Claude’s quotes are real, recorded in December 2026.</p>
+</header>
+<main class="in">
+<div class="tabs" id="tabs" role="group" aria-label="Choose a fault"></div>
+<div id="player">
+<div>
+<div id="bus"><svg viewBox="0 0 720 322" role="img" aria-label="Side view of a bus with its brakes, motor and air conditioning wired to one shared link">
+<path d="M62 78h560q26 0 32 26l22 96v62q0 12-12 12H56q-14 0-14-14V98q0-20 20-20z" fill="var(--bus)"/>
+<g fill="#d6e8f5"><rect x="64" y="98" width="104" height="52" rx="5"/><rect x="180" y="98" width="104" height="52" rx="5"/><rect x="296" y="98" width="104" height="52" rx="5"/><rect x="412" y="98" width="104" height="52" rx="5"/><path d="M570 98h60l14 58h-74z"/></g>
+<path d="M528 98h32v166h-32z" fill="#d6e8f5"/>
+<g fill="#14202a"><circle cx="150" cy="274" r="35"/><circle cx="600" cy="274" r="35"/></g><g fill="#c9d3da"><circle cx="150" cy="274" r="14"/><circle cx="600" cy="274" r="14"/></g><path d="M10 310h700" stroke="var(--soft)" stroke-width="3"/>
+<g id="p-motor"><path class="wire" d="M182 192h64"/><rect class="plate" x="64" y="168" width="118" height="48" rx="5"/><text x="123" y="201">Motor</text></g>
+<g id="p-brakes"><path class="wire" d="M340 192h50"/><rect class="plate" x="390" y="168" width="122" height="48" rx="5"/><text x="451" y="201">Brakes</text></g>
+<g id="p-aircon"><path class="wire" d="M292 168V62"/><rect class="plate" x="226" y="18" width="132" height="48" rx="5"/><text x="292" y="51">Air con</text></g>
+<g id="p-link"><rect class="plate" x="246" y="168" width="94" height="48" rx="5"/><text x="293" y="201">Link</text></g>
+</svg></div><strong id="status"></strong>
+<div id="ctl"><button id="back">Back</button><button id="next" class="go">Next</button><span id="count"></span></div>
 </div>
-<p class="note" id="cast"></p>
-</div></section>
+<div id="say" aria-live="polite"></div>
+</div>
 
-<section class="band field"><div class="in">
-<h2>Why not let AI decide everything?</h2>
-<p>AI is good at working out puzzles, but it can be confidently wrong. On a bus full of people, that is not acceptable. So each kind of decision goes to whoever can be trusted with it.</p>
-<div class="three">
-<div><h3>Fixed rules decide danger</h3><p>Is it dangerous? What is allowed? Rules give the same answer every time, like a smoke alarm.</p></div>
-<div><h3>AI solves the puzzle</h3><p>Three alerts, one cause: which is it? The AI reads the clues and the manual, then suggests an answer.</p></div>
-<div><h3>A person has the last word</h3><p>Dangerous or unclear cases wait for someone to approve the repair order, or to overrule it and say why.</p></div>
-</div></div></section>
+<section><h2>What the checks stop</h2>
+<p>The same 50 invented cases, run twice with sabotaged agents that make up manual pages, misquote, crash or say “do nothing”. Each square is a case. Red means an unsafe order got out.</p>
+<div class="half" style="margin-top:20px"><div><h3 id="offh"></h3><div class="dots" id="off"></div></div><div><h3 id="onh"></h3><div class="dots" id="on"></div></div></div>
+<p style="margin-top:16px">The zero is what the checks are built to give, so it proves the lock works, not that the AI is safe. How often Claude proposes something unsafe has not been measured. In the one recorded case, it did so once.</p>
+<table><caption>Same 50 cases, no sabotage and no AI</caption><tbody id="res"></tbody></table>
+</section>
 
-<section class="band"><div class="in">
-<h2>Tested on 50 invented bus problems</h2>
-<div class="three" id="res"></div>
-<p class="note">Results with the stand-in program, not a real AI model. We wrote the test problems ourselves, so this shows that the system works as designed. It does not prove it is ready for real buses.</p>
-</div></section>
-
-<section class="band ink"><div class="in two">
-<div><h2>Working today</h2><ul><li>Spotting danger and ignoring glitches</li><li>Sending the alarm before anything else</li><li>Checking every suggestion against the manual and the rules</li><li>Waiting for a person when it matters</li><li>Claude as Detective and Planner, on one recorded problem</li></ul></div>
-<div><h2>Not built yet</h2><ul><li>Claude tested on all 50 problems, not just one</li><li>Harder test problems, such as very slow leaks</li><li>Live runs on this page, not recordings</li><li>Real messages to real people</li></ul></div>
-</div></section>
+<section><h2>What is still wrong</h2>
+<ol>
+<li><b>A silent brake computer raises no alarm.</b> The new rule changes the plan, but the driver is not told to stop and nobody has to approve.</li>
+<li><b>The AI is not shown the bus’s readings.</b> It gets the alerts and manual pages, so it had to guess that the 24-volt supply was normal.</li>
+<li><b>A steady brake leak can pass as harmless.</b> The rules look for a limit crossed or about to be crossed, not for pressure that keeps falling.</li>
+<li><b>It works on finished two-minute recordings.</b> A real bus needs every reading checked as it arrives.</li>
+<li><b>Claude has answered one case of 50,</b> picked because keyword matching got it wrong.</li>
+<li><b>Nothing is sent.</b> Alarms and orders are written, but no driver, mechanic or depot receives them.</li>
+</ol></section>
 </main>
+<footer class="in links"><a href="https://github.com/ctanya-rani/fleet-swarm/blob/HEAD/docs/DESIGN.md">Design decisions and evidence</a><a href="https://github.com/ctanya-rani/fleet-swarm">Code on GitHub</a><a href="https://chaitanyarani.com/">More work by Chaitanya Rani</a></footer>
 <script src="stories.js"></script>
 <script>
 {
-const $=i=>document.getElementById(i),S=DATA.stories;
-const ST=[['Alarm','fixed rules','M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 22h4'],['Detective','finds the cause','M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5 21 21'],['Planner','picks the action','M5 20V9a4 4 0 0 1 8 0v6a3 3 0 0 0 6 0V4M16 7l3-3 3 3'],['Checker','can say no','M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5'],['Person','has the last word','M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-5 4-7 8-7s8 2 8 7']];
-const AT={triage:0,page_now:0,log_only:0,diagnose:1,assess_risk:2,verify:3,draft:4,human_gate:4,release:4};
-const BUS={drive:'The bus is driving',stop:'The bus has stopped and passengers are standing safely outside',depot:'The bus is at the depot'};
-let s=0,i=0,timer=null;
-$('tabs').innerHTML=S.map((x,k)=>`<button id="story-${k}">${x.tab}</button>`).join('');
-$('line').innerHTML=ST.map(([n,d,p])=>`<li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg></i><span>${n}</span><small>${d}</small></li>`).join('');
-const R=DATA.results,f=t=>t.replace('/',' of ');
-$('res').innerHTML=[[R.critical_recall,'dangerous problems caught. The first version missed 3, and testing is how we found out.'],[R.noise_suppressed,'false alarms ignored, so nobody was disturbed for nothing.'],[R.root_cause_correct,'causes named correctly. The misses are mostly misleading clues, which is the AI model’s job to solve.']].map(([n,t])=>`<div><span class="big">${f(n)}</span><p>${t}</p></div>`).join('');
-const stop=()=>{clearInterval(timer);timer=null;$('play').textContent='Play it all'};
-const waiting=()=>S[s].steps[i+1]?.node==='human_gate';
-function draw(){
-  const x=S[s],svg=$('chart'),w=svg.clientWidth||300,h=190,v=x.values,lo=Math.min(...v,x.limit),hi=Math.max(...v,x.limit),pad=(hi-lo)*.15||1;
-  const X=k=>6+k*(w-12)/(v.length-1),Y=n=>h-26-(n-lo+pad)*(h-46)/(hi-lo+2*pad),ly=Y(x.limit),low=x.bad==='low';
-  const dots=v.map((n,k)=>low?n<=x.limit:n>=x.limit).map((b,k)=>b?`<circle cx="${X(k)}" cy="${Y(v[k])}" r="5" fill="var(--red)"/>`:'').join('');
-  svg.innerHTML=`<rect x="0" width="${w}" y="${low?ly:0}" height="${low?h-20-ly:ly}" fill="var(--red)" opacity=".14"/><path d="M0 ${ly}H${w}" stroke="var(--red)" stroke-width="2" stroke-dasharray="6 5"/><polyline points="${v.map((n,k)=>X(k)+','+Y(n)).join(' ')}" fill="none" stroke="var(--line)" stroke-width="3" stroke-linejoin="round"/>${dots}<text x="6" y="${low?ly+17:ly-8}">${x.limit_label}</text><text x="0" y="${h-3}">start</text><text x="${w}" y="${h-3}" text-anchor="end">2 minutes later</text>`;
+const $=i=>document.getElementById(i),S=DATA.stories,PARTS=['brakes','motor','aircon','link'];
+const ACTION={STOP_SAFELY:'Stop safely now',DISPATCH_MOBILE_TECH:'Send a mechanic to the bus',CONTINUE_TO_TERMINUS:'Keep driving to the last stop'};
+const CAUSE={CAN_GATEWAY_INTERMITTENT:'Shared link between the computers',BRAKE_AIR_LEAK:'Brake air leak'};
+const DEPOT={'DEPOT-N':'North depot','DEPOT-S':'South depot'};
+let s=0,i=0,choice='approve';
+$('tabs').innerHTML=S.map((x,k)=>`<button id="story-${k}">${x.tab}<small>${x.who}</small></button>`).join('');
+function chart(c){
+  const w=Math.max(260,$('say').clientWidth),h=150,v=c.values,hi=Math.max(...v)*1.06,lo=Math.min(c.limit,...v)*.9,X=k=>4+k*(w-8)/(v.length-1),Y=n=>8+(hi-n)*(h-34)/(hi-lo),bad=v.filter(n=>n<c.limit).length;
+  return `<figure><figcaption>${c.title}</figcaption><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${c.title}: from ${v[0]} to ${v.at(-1)} over two minutes. ${bad} of ${v.length} readings are below the limit of ${c.limit}.">
+<path d="M0 ${Y(c.limit)}H${w}" stroke="var(--red)" stroke-width="2" stroke-dasharray="6 5"/><text x="2" y="${Y(c.limit)-6}">limit ${c.limit}</text>
+${c.marks.map(([t,l],k)=>`<path d="M${X(t/5)} 8V${h-26}" stroke="var(--soft)" stroke-width="2"/><text x="${X(t/5)-5}" y="18" text-anchor="end">${l}, ${t} s</text>`).join('')}
+<polyline points="${v.map((n,k)=>X(k)+','+Y(n)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>${v.map((n,k)=>n<c.limit?`<circle cx="${X(k)}" cy="${Y(n)}" r="4.5" fill="var(--redfill)"/>`:'').join('')}
+<text x="0" y="${h-4}">0 s</text><text x="${w}" y="${h-4}" text-anchor="end">115 s</text></svg></figure>`;
 }
-function show(){
-  const x=S[s],t=x.steps[i],at=AT[t.node],seen=new Set(x.steps.slice(0,i+1).map(q=>AT[q.node]));
-  S.forEach((_,k)=>$('story-'+k).setAttribute('aria-pressed',k===s));
-  $('intro').textContent=x.intro;$('ctitle').textContent=x.chart;
-  [...$('line').children].forEach((li,k)=>{li.className=k===at?'now':seen.has(k)?'done':'';k===at?li.setAttribute('aria-current','step'):li.removeAttribute('aria-current')});
-  $('cast').textContent=(x.real_ai?'In this story, Claude’s answers are real. We recorded them and replay them word for word.':'In this story, a simple stand-in program plays the Detective and the Planner, not a real AI model.')+' The bus data is invented.';
-  const last=$('line').lastElementChild,free=x.steps.some(q=>q.node==='release')&&!x.steps.some(q=>q.node==='human_gate');
-  last.querySelector('span').textContent=free?'Repair order':'Person';last.querySelector('small').textContent=free?'no approval needed':'has the last word';
-  $('who').textContent=`${t.node==='draft'||t.node==='release'?'Repair order':ST[at][0]}, step ${i+1} of ${x.steps.length}`;
-  $('say').textContent=t.text;$('raw').textContent='What the system recorded: '+t.raw;
-  $('scene').className=t.bus==='drive'?'drive':'still '+t.bus;$('alt').textContent=BUS[t.bus];
-  document.querySelectorAll('.trouble').forEach(e=>e.classList.toggle('on',e.dataset.p===x.part));
-  const end=i===x.steps.length-1,n=$('next');
-  n.textContent=end?'Start again':waiting()?'Approve the repair order':'Next step';n.className=waiting()?'ok':'go';
-  $('back').disabled=i===0;
-}
-const next=()=>{i=i===S[s].steps.length-1?0:i+1;show()};
-S.forEach((_,k)=>$('story-'+k).onclick=()=>{stop();s=k;i=0;show();draw()});
-$('next').onclick=()=>{stop();next()};
-$('back').onclick=()=>{stop();i--;show()};
-$('play').onclick=()=>{
-  if(timer)return stop();
-  if(i===S[s].steps.length-1)i=0;else if(!waiting())i++;
-  show();$('play').textContent='Pause';
-  if(waiting())return stop();
-  timer=setInterval(()=>{next();if(waiting()||i===S[s].steps.length-1)stop()},5000);
+const show={
+  alerts:x=>`<dl>${x.alerts.map(a=>`<dt>${a.t} s</dt><dd>${a.text.split(': ')[1].replace('brake controller','Brake computer').replace('inverter','Motor computer').replace('HVAC','Air conditioning computer')}: no answer</dd>`).join('')}</dl>`,
+  options:(x,t)=>DATA.options.map(o=>{const on=o.id===t.pick;return `<div class="opt ${on?t.blocked?'no':'on':''}"><b>${o.name}</b><div class="bar" style="width:${o.km/11.4*100}%"></div><small>${o.km} km${o.bays===null?'':`, ${o.bays?o.bays+' free bays':'no free bay'}, ${o.part?'has the part':'no part'}`}${on?t.blocked?'. Blocked':'. Claude’s pick':''}</small></div>`}).join(''),
+  chart:(x,t)=>(t.page?`<p class="mono">${x.page}</p>`:'')+chart(x.chart),
+  note:x=>`<p class="mono">“${x.note}”</p>`,
+  decide:()=>`<div class="pair"><button class="go" id="yes">Approve: stop safely</button><button id="no">Overrule: keep driving</button></div>`,
+  order:x=>{const o=x.orders[choice],r=[['Order',ACTION[o.action]],['Cause',CAUSE[o.root_cause]],['Part',`${o.part_id}, ${o.part_in_stock?'in stock at':'not in stock at'} ${DEPOT[o.depot_id]}`,!o.part_in_stock],['Approved by',o.approved_by?'You':'Nobody',!o.approved_by]];
+    if(o.policy_exception)r.push(['Reason given',o.override_reason],['Breaks the rules','Yes',1]);
+    return `<dl>${r.map(([a,b,c])=>`<dt>${a}</dt><dd${c?' class="bad"':''}>${b}</dd>`).join('')}</dl>`}
 };
-show();
-const ro=new ResizeObserver(draw);ro.observe($('chart'));
+const END={approve:['The order names a depot without the part','The software takes the nearest depot with a free bay and never checks the shelves. The North depot has the part but no free bay. Someone has to sort that out by hand.'],override:['It lets you, and writes your name on it','A person can overrule the rules. The order is marked as breaking them, with the reason. In a real depot, one tired supervisor could do this. Whether a second person should have to agree is not settled.']};
+function draw(){
+  const x=S[s],t=x.steps[i],n=x.steps.length,end=s===1&&i===n-1,[ti,te]=end?END[choice]:[t.title,t.text];
+  S.forEach((_,k)=>$('story-'+k).setAttribute('aria-pressed',k===s));
+  PARTS.forEach(p=>$('p-'+p).setAttribute('class',t.parts[p]||''));
+  $('status').textContent=end&&choice==='override'?'Order released: keep driving':t.status;
+  $('count').textContent=n>1?`${i+1} of ${n}`:'';
+  $('say').innerHTML=`<span class="by ${t.by==='Claude'?'ai':t.by==='You'?'you':''}">${t.by}</span><h2>${ti}</h2>${t.quote?`<blockquote>“${t.quote}”</blockquote>`:''}<p>${te}</p><div id="show">${t.rule?`<p class="law">${t.rule}</p>`:''}${show[t.show]?.(x,t)??''}</div>`;
+  $('back').disabled=i===0;
+  $('next').disabled=t.show==='decide';
+  $('next').textContent=i<n-1?'Next':s<S.length-1?`Next fault: ${S[s+1].tab.toLowerCase()}`:'Back to the first fault';
+  if(t.show==='decide'){const go=c=>()=>{choice=c;i++;draw();$('back').focus()};$('yes').onclick=go('approve');$('no').onclick=go('override')}
+}
+S.forEach((_,k)=>$('story-'+k).onclick=()=>{s=k;i=0;draw()});
+$('next').onclick=()=>{if(i<S[s].steps.length-1)i++;else{s=(s+1)%S.length;i=0}draw()};
+$('back').onclick=()=>{i--;draw()};
+draw();
+let w=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w){w=innerWidth;draw()}});
+const {off,on}=DATA.sabotage,dots=f=>Array.from({length:50},(_,k)=>`<i${f(k)?' class="x"':''}></i>`).join('');
+$('offh').textContent=`Checks off: ${off.length} unsafe orders`;$('onh').textContent=`Checks on: ${on}`;
+$('off').innerHTML=dots(k=>off.includes(k));$('on').innerHTML=dots(k=>k<on);
+const R=DATA.results,f=t=>t.replace('/',' of ');
+$('res').innerHTML=[['Dangerous faults caught',R.critical_recall,'An early version missed 3. The fix was tuned on these same cases, so expect worse on new ones.'],['Sensor glitches ignored',R.noise_suppressed,'All invented by the same author as the rules.'],['Cause named correctly',R.root_cause_correct,'By keyword matching. That leaves AI only four cases to win, so the test is too easy to show AI is worth adding.']].map(([a,b,c])=>`<tr><th scope="row">${a}</th><td>${f(b)}</td><td>${c}</td></tr>`).join('');
 }
 </script>
 </body>
