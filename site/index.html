@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Fleet Swarm</title>
-<meta name="claude:search" content="An interactive explainer of Fleet Swarm, a system that handles faults on electric buses. Pick one of four stories and step through it: a drawn bus drives, stops or goes to the depot while a line of five workers (alarm rules, detective, planner, checker, person) handles the problem. Also shows test results and what is not built yet.">
+<meta name="claude:search" content="An interactive explainer of Fleet Swarm, a system that handles faults on electric buses. Pick one of five stories and step through it: a drawn bus drives, stops or goes to the depot while a line of five workers (alarm rules, detective, planner, checker, person) handles the problem. Also shows test results and what is not built yet.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
 <style>
@@ -53,9 +53,8 @@ ol#line{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:re
 .field{background:var(--field)}.ink{background:light-dark(#1b2226,#0c0f11);color:#f2f4f3}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}
 ul{margin:0;padding-left:20px}li{margin-bottom:6px}
-dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:10px 20px;margin:18px 0 0}dt{font-weight:800}dd{margin:0;max-width:62ch}
 .note{font-size:15px;color:var(--soft);margin:14px 0 0}
-@media(max-width:640px){.three,.two,#panel{grid-template-columns:minmax(0,1fr)}#line i{width:48px;height:48px;border-width:4px}#line li+li::before{top:21px}#line small{display:none}#say{min-height:7.5em}dl{grid-template-columns:minmax(0,1fr);gap:2px}dd{margin-bottom:12px}#panel{gap:16px}}
+@media(max-width:640px){.three,.two,#panel{grid-template-columns:minmax(0,1fr)}#line i{width:48px;height:48px;border-width:4px}#line li+li::before{top:21px}#line small{display:none}#say{min-height:7.5em}#panel{gap:16px}}
 @media(prefers-reduced-motion:reduce){.move,.wheel,.blink{animation:none}#line li.now i{transform:none}}
 </style>
 </head>
@@ -85,7 +84,8 @@ dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:10px 20px
 <g id="people"><g id="man"><circle cx="862" cy="288" r="11" fill="#c98b62"/><path d="M848 350v-38q0-12 14-12t14 12v38z" fill="#fff"/><path d="M853 350v24M871 350v24" stroke="#15191b" stroke-width="8"/></g><use href="#man" x="38" y="4"/><use href="#man" x="-534" y="3"/></g>
 <g stroke="#fff" stroke-width="5"><g class="trouble" data-p="brakes"><circle cx="462" cy="342" r="42" fill="none" stroke="#ffc400" stroke-width="8"/><path d="M462 300V120" stroke="#1b2226"/><rect x="372" y="84" width="180" height="42" rx="6" fill="#1b2226"/><text stroke="none" x="462" y="114" text-anchor="middle">Brakes</text></g>
 <g class="trouble" data-p="battery"><rect x="464" y="144" width="162" height="38" rx="12" fill="none" stroke="#ffc400" stroke-width="8"/><path d="M545 140v-30" stroke="#1b2226"/><rect x="455" y="70" width="180" height="42" rx="6" fill="#1b2226"/><text stroke="none" x="545" y="100" text-anchor="middle">Battery</text></g>
-<g class="trouble" data-p="power"><rect x="560" y="300" width="96" height="36" rx="6" fill="#e8ecec" stroke="#ffc400" stroke-width="8"/><path d="M608 296V126" stroke="#1b2226"/><rect x="488" y="84" width="240" height="42" rx="6" fill="#1b2226"/><text stroke="none" x="608" y="114" text-anchor="middle">24-volt supply</text></g></g>
+<g class="trouble" data-p="power"><rect x="560" y="300" width="96" height="36" rx="6" fill="#e8ecec" stroke="#ffc400" stroke-width="8"/><path d="M608 296V126" stroke="#1b2226"/><rect x="488" y="84" width="240" height="42" rx="6" fill="#1b2226"/><text stroke="none" x="608" y="114" text-anchor="middle">24-volt supply</text></g>
+<g class="trouble" data-p="network"><path d="M545 126L462 300M590 126V296M640 126L694 150" stroke="#1b2226" fill="none"/><g fill="none" stroke="#ffc400" stroke-width="8"><circle cx="462" cy="342" r="42"/><rect x="556" y="300" width="76" height="36" rx="6"/><rect x="644" y="148" width="102" height="34" rx="9"/></g><rect x="478" y="84" width="226" height="42" rx="6" fill="#1b2226"/><text stroke="none" x="591" y="114" text-anchor="middle">3 parts silent</text></g></g>
 </svg></div>
 
 <main>
@@ -97,7 +97,7 @@ dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:10px 20px
 <p id="raw"></p></div>
 <div><h3 id="ctitle"></h3><svg id="chart" role="img" aria-labelledby="ctitle"></svg></div>
 </div>
-<p class="note">These are recordings of the real system, using invented bus data. For now a simple stand-in program plays the Detective and the Planner. Connecting a real AI model comes next.</p>
+<p class="note" id="cast"></p>
 </div></section>
 
 <section class="band field"><div class="in">
@@ -116,19 +116,9 @@ dl{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:10px 20px
 </div></section>
 
 <section class="band ink"><div class="in two">
-<div><h2>Working today</h2><ul><li>Spotting danger and ignoring glitches</li><li>Sending the alarm before anything else</li><li>Checking every suggestion against the manual and the rules</li><li>Waiting for a person when it matters</li></ul></div>
-<div><h2>Not built yet</h2><ul><li>A real AI model as Detective and Planner</li><li>Harder test problems, such as very slow leaks</li><li>Live runs on this page, not recordings</li><li>Real messages to real people</li></ul></div>
+<div><h2>Working today</h2><ul><li>Spotting danger and ignoring glitches</li><li>Sending the alarm before anything else</li><li>Checking every suggestion against the manual and the rules</li><li>Waiting for a person when it matters</li><li>Claude as Detective and Planner, on one recorded problem</li></ul></div>
+<div><h2>Not built yet</h2><ul><li>Claude tested on all 50 problems, not just one</li><li>Harder test problems, such as very slow leaks</li><li>Live runs on this page, not recordings</li><li>Real messages to real people</li></ul></div>
 </div></section>
-
-<section class="band"><div class="in">
-<h2>Words you will hear</h2>
-<dl>
-<dt>AI model</dt><dd>The “brain”. It has learned from huge amounts of text and can read, reason and write. Claude is one.</dd>
-<dt>Agent</dt><dd>An AI model with a job and tools. The Detective’s job is to find the cause. Its tool is the repair manual.</dd>
-<dt>Swarm</dt><dd>Several agents working as a team, each with its own job.</dd>
-<dt>Guardrail</dt><dd>A rule the AI cannot get around. The Checker enforces them.</dd>
-<dt>Test scenario</dt><dd>An invented problem where we already know the right answer, so we can mark the system’s work.</dd>
-</dl></div></section>
 </main>
 <script src="stories.js"></script>
 <script>
@@ -155,6 +145,7 @@ function show(){
   S.forEach((_,k)=>$('story-'+k).setAttribute('aria-pressed',k===s));
   $('intro').textContent=x.intro;$('ctitle').textContent=x.chart;
   [...$('line').children].forEach((li,k)=>{li.className=k===at?'now':seen.has(k)?'done':'';k===at?li.setAttribute('aria-current','step'):li.removeAttribute('aria-current')});
+  $('cast').textContent=(x.real_ai?'In this story, Claude’s answers are real. We recorded them and replay them word for word.':'In this story, a simple stand-in program plays the Detective and the Planner, not a real AI model.')+' The bus data is invented.';
   const last=$('line').lastElementChild,free=x.steps.some(q=>q.node==='release')&&!x.steps.some(q=>q.node==='human_gate');
   last.querySelector('span').textContent=free?'Repair order':'Person';last.querySelector('small').textContent=free?'no approval needed':'has the last word';
   $('who').textContent=`${t.node==='draft'||t.node==='release'?'Repair order':ST[at][0]}, step ${i+1} of ${x.steps.length}`;

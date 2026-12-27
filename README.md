@@ -19,7 +19,7 @@ flowchart LR
 
 ## See it
 
-`site/index.html` is a visual walkthrough: a bus, a fault, and each step the system takes. Its stories are recorded from real runs by `scripts/export_site.py`.
+`site/index.html` is a visual walkthrough: a bus, a fault, and each step the system takes. Its stories are recorded from real runs by `scripts/export_site.py`. One replays real Claude answers, kept in `scripts/recorded_claude.json`.
 
 ## Run it
 

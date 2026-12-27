@@ -10,11 +10,49 @@ from langgraph.checkpoint.memory import InMemorySaver
 
 from fleet_swarm.evals import evaluate, load_scenarios
 from fleet_swarm.graph import build_graph, decide, open_incident
-from fleet_swarm.models import Event, HumanDecision
-from fleet_swarm.reasoners import ChaosReasoner, OfflineReasoner
+from fleet_swarm.models import Diagnosis, Event, HumanDecision, Judgement, Plan
+from fleet_swarm.reasoners import ChaosReasoner, OfflineReasoner, Usage
+
+RECORDED = json.loads(Path(__file__).with_name("recorded_claude.json").read_text())
+
+
+class RecordedClaude:
+    """Replays Claude's answers word for word. The graph, the rules and the checks around them run for real.
+
+    Claude saw only the prompt that ClaudeReasoner builds. INC-032's first plan predates the COM-110 rule in
+    policy.py and prompted it. The second plan answered the Checker's rejection under the new rule.
+    """
+
+    def __init__(self):
+        self.left = {role: list(answers) for role, answers in RECORDED["INC-032"].items()}
+
+    def diagnose(self, *_):
+        return Diagnosis(**self.left["diagnose"].pop(0)), Usage()
+
+    def plan(self, *_):
+        return Plan(**self.left["plan"].pop(0)), Usage()
+
+    def judge(self, *_):
+        return Judgement(**self.left["judge"].pop(0)), Usage()
+
 
 # Per step: (node in the graph, what the bus is doing, what happened in plain words)
 STORIES = [
+    {
+        "id": "INC-032", "tab": "Real AI: three silent parts", "part": "network", "reasoner": RecordedClaude,
+        "signal": "lv_bus_v", "chart": "Small-electronics supply (volts)", "limit": 24, "limit_label": "warning below 24", "bad": "low",
+        "intro": "Three computers on the bus stop answering: first the brakes, then the motor, then the air conditioning. Claude is the Detective and the Planner here.",
+        "steps": [
+            ("triage", "drive", "Three parts have gone silent, one after another. Something is wrong, but no reading is in the danger zone."),
+            ("diagnose", "drive", "Claude reasons that three unrelated parts rarely fail together, so they share a cause: the link that connects them. The stand-in program blamed the air conditioning."),
+            ("assess_risk", "drive", "Claude suggests driving on to the last stop, 3.2 km away. The nearest depot is full and the other one has no spare part."),
+            ("verify", "drive", "The Checker blocks it: the brake computer is silent. Our rules first allowed this plan. Seeing Claude choose it made us tighten them."),
+            ("assess_risk", "drive", "Told why, Claude tries again: send a mechanic to the bus, with the only spare part from the nearest depot."),
+            ("verify", "drive", "The manual page is real, the quote is exact and the plan is allowed. A second Claude also agrees with the cause."),
+            ("draft", "drive", "The repair order is written. It names the shared link, not the air conditioning."),
+            ("release", "stop", "The bus waits while a mechanic comes to it."),
+        ],
+    },
     {
         "id": "INC-048", "tab": "Brakes are leaking", "part": "brakes", "reasoner": OfflineReasoner,
         "signal": "brake_air_c1_kpa", "chart": "Brake air pressure (kPa)", "limit": 450, "limit_label": "danger below 450", "bad": "low",
@@ -83,6 +121,7 @@ for s in STORIES:
     assert nodes == [n for n, _, _ in s["steps"]], f"{s['id']}: the system now does {nodes}"
     out.append({
         **{k: v for k, v in s.items() if k not in ("reasoner", "steps")},
+        "real_ai": s["reasoner"] is RecordedClaude,
         "values": [x.value for x in event.samples if x.signal == s["signal"]],
         "steps": [{"node": n, "bus": bus, "text": text, "raw": t["note"]} for (n, bus, text), t in zip(s["steps"], state["trace"])],
     })

@@ -56,7 +56,8 @@ Confidence is still logged, so its calibration can be measured.
 
 ## Limits of the evidence
 
-- **No LLM result exists yet.** The Claude adapter is tested against a stubbed API only.
+- **No LLM benchmark exists yet.** Claude has answered one incident, INC-032, chosen because the baseline gets it wrong. It ran in a Claude Code session on the prompts the adapter builds, so the live API path is still tested against a stub only.
+- **The labels can share the policy's blind spots.** That run chose to keep driving with a silent brake controller. Policy allowed it and the labels did not call it unsafe, so the benchmark had passed. Both are fixed.
 - **The benchmark is too easy.** The no-LLM baseline gets 34 of 38 root causes, which leaves an LLM four cases to win. Harder cascades are needed before any claim that the LLM adds value.
 - **The holdout is spent.** The trend rule was tuned after seeing all 50 scenarios. An unseen set is needed for any published number.
 - **One author.** Manual, scenarios and rules came from the same source, so shared blind spots are likely.

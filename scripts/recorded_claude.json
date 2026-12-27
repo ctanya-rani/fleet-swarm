@@ -1,0 +1,36 @@
+{
+ "INC-032": {
+  "diagnose": [
+   {
+    "root_cause": "CAN_GATEWAY_INTERMITTENT",
+    "section_id": "7.4",
+    "quote": "Communication timeout codes from several modules with a normal 24 V bus voltage indicate an intermittent CAN gateway or a loose backbone connector.",
+    "evidence": [
+     "COM-110",
+     "COM-120",
+     "COM-130"
+    ],
+    "confidence": 0.86,
+    "reasoning": "Three unrelated modules (brake controller at t=20, inverter at t=22, HVAC at t=60) lost communication, which points to a shared network fault rather than three separate module faults. COM-110 came first and no non-network alert preceded it. There is no low 24 V or DC-DC converter alert, so section 7.2 is not supported, and no overcurrent or overtemperature alert supports 6.2 or 4.2. The 24 V bus voltage is not reported directly; it is inferred to be normal from the absence of an alert and should be checked."
+   }
+  ],
+  "plan": [
+   {
+    "action": "CONTINUE_TO_TERMINUS",
+    "depot_id": null,
+    "rationale": "The terminus is only 3.2 km away, closer than either depot, so the bus can finish its Line 4 trip and be assessed there. Rerouting now is poor value because DEPOT-N (6.1 km) has the part but no free bay, while DEPOT-S (11.4 km) has two free bays but no part."
+   },
+   {
+    "action": "DISPATCH_MOBILE_TECH",
+    "depot_id": "DEPOT-N",
+    "rationale": "Dispatching a mobile technician is the only action policy allows for this degraded, intermittent CAN gateway fault. Source the technician's part from DEPOT-N, which is closest at 6.1 km and has the only unit in stock; its lack of free bays does not matter for a field repair."
+   }
+  ],
+  "judge": [
+   {
+    "supported": true,
+    "critique": "Section 7.4 fits: three separate modules (brake controller, inverter, HVAC) report communication timeouts, and no alert contradicts a shared gateway or backbone connector fault. The normal 24 V bus voltage that 7.4 requires is not confirmed by any alert, only inferred from the absence of one. The diagnosis states this openly and asks for a check, so measure the 24 V bus before acting on the gateway. A loose backbone connector remains an equally possible cause under the same section."
+   }
+  ]
+ }
+}
