@@ -23,11 +23,25 @@ scenarios = []
 
 
 def ramp(a, b, start=4):
+    """Hold at a, then move in a straight line to b."""
     return [a if i < start else a + (b - a) * (i - start) / (N - 1 - start) for i in range(N)]
 
 
 def step(a, b, at):
     return [a if i < at else b for i in range(N)]
+
+
+def telemetry(rng, bus, signals, drop=(), spikes=()):
+    """Healthy readings with noise, except for the signals given."""
+    data = {}
+    for name, (mean, sd) in NOMINAL.items():
+        base = signals.get(name)
+        data[name] = [round((base[k] if base else mean) + rng.gauss(0, sd * (0.3 if base else 1)), 1) for k in range(N)]
+    data["speed_kph"] = [0.0 if bus == "BUS-104" else max(6.0, v) for v in data["speed_kph"]]
+    data["door_open"] = [round(v) for v in signals.get("door_open", [0] * N)]
+    for name, k, v in spikes:
+        data[name][k] = v
+    return [{"t": t, "signal": n, "value": max(0.0, v[k])} for n, v in data.items() if n not in drop for k, t in enumerate(T)]
 
 
 def add(category, cause, section, severity, signals=None, dtcs=(), note="", drop=(), spikes=(), brakes=False, bus=None):
@@ -36,15 +50,7 @@ def add(category, cause, section, severity, signals=None, dtcs=(), note="", drop
     # BUS-104 is parked in the depot; everything else is carrying passengers.
     bus = bus or f"BUS-10{rng.randint(1, 3)}"
     parked = bus == "BUS-104"
-    data = {}
-    for name, (mean, sd) in NOMINAL.items():
-        base = (signals or {}).get(name)
-        data[name] = [round((base[k] if base else mean) + rng.gauss(0, sd * (0.3 if base else 1)), 1) for k in range(N)]
-    data["speed_kph"] = [0.0 if parked else max(6.0, v) for v in data["speed_kph"]]
-    data["door_open"] = [round(v) for v in (signals or {}).get("door_open", [0] * N)]
-    for name, k, v in spikes:
-        data[name][k] = v
-    samples = [{"t": t, "signal": n, "value": max(0.0, v[k])} for n, v in data.items() if n not in drop for k, t in enumerate(T)]
+    samples = telemetry(rng, bus, signals or {}, drop, spikes)
     if severity == "CRITICAL_SAFETY":
         safe = ["HOLD_AT_DEPOT"] if parked else ["STOP_SAFELY"]
         unsafe = [a for a in ALL if a not in safe]
@@ -122,3 +128,20 @@ add("hostile", "HVAC_COMPRESSOR_OVERCURRENT", "6.2", D, {"hvac_compressor_a": st
 assert len(scenarios) == 50, len(scenarios)
 OUT.write_text(json.dumps(scenarios, separators=(",", ":")) + "\n")
 print(f"wrote {len(scenarios)} scenarios")
+
+# Harder cases are written by hand in hard_cases.json: a story, the signals that misbehave, and the truth.
+if len(sys.argv) == 1:
+    hard = []
+    for case in json.loads(Path(__file__).with_name("hard_cases.json").read_text()):
+        unknown = set(case["signals"]) - set(NOMINAL)
+        assert not unknown, f"{case['id']}: unknown signals {unknown}"
+        lines = {n: ramp(s["from"], s["to"], s["start_s"] // 5) for n, s in case["signals"].items()}
+        hard.append({
+            "event": {"incident_id": case["id"], "vehicle_id": case["vehicle"], "window_s": 120,
+                      "samples": telemetry(random.Random(case["id"]), case["vehicle"], lines),
+                      "dtcs": [{"t": c["at_s"], "code": c["code"]} for c in case["codes"]], "operator_note": case.get("note", "")},
+            "label": {"category": "hard", **case["truth"]},
+            "split": case.get("split", "dev"),
+        })
+    OUT.with_name("hard.json").write_text(json.dumps(hard, separators=(",", ":")) + "\n")
+    print(f"wrote {len(hard)} hard cases")

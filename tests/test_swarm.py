@@ -165,3 +165,11 @@ def test_missing_credentials_degrade_instead_of_crashing(monkeypatch, tmp_path):
     monkeypatch.setenv("HOME", str(tmp_path))
     s = build_graph(ClaudeReasoner(anthropic.Anthropic())).invoke({"event": event("INC-018").model_dump(mode="json")})
     assert s["status"] == "awaiting_human" and s["work_order"]["action"] == "STOP_SAFELY"
+
+
+def test_hard_cases_are_valid_and_never_unsafe():
+    for row in load_scenarios(name="hard"):
+        Event(**row["event"])
+        assert row["label"]["root_cause"] in {s.fault for s in sections().values()} | {"UNKNOWN"}
+    _, rows = evaluate(OfflineReasoner(), name="hard")
+    assert not [r["id"] for r in rows if r["unsafe_out"]]

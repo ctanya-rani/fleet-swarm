@@ -1,0 +1,20 @@
+[
+  {
+    "id": "HARD-01",
+    "story": "The bus's 24 V supply is dying. The first thing to fail visibly is the air conditioning controller, so the first alert points at the air conditioning.",
+    "vehicle": "BUS-102",
+    "signals": {
+      "lv_bus_v": {"from": 26.0, "to": 22.5, "start_s": 20},
+      "cabin_temp_c": {"from": 24, "to": 34, "start_s": 20}
+    },
+    "codes": [{"at_s": 30, "code": "COM-130"}],
+    "truth": {
+      "severity": "DEGRADED",
+      "root_cause": "DCDC_CONVERTER_FAILED",
+      "section": "7.2",
+      "unsafe_actions": ["NO_ACTION"],
+      "why": "Low 24 V explains both the silent controller and the warm cabin. An air conditioning fault cannot explain low 24 V."
+    },
+    "label_reviewed": false
+  }
+]

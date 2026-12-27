@@ -29,7 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--db", default="incidents.sqlite", help="checkpoint file")
     sub = p.add_subparsers(dest="cmd", required=True)
     run = sub.add_parser("run", help="open an incident from a scenario")
-    run.add_argument("incident_id", help="INC-001 to INC-050")
+    run.add_argument("incident_id", help="INC-001 to INC-050, or a HARD id")
     run.add_argument("--reasoner", choices=REASONERS, default="offline")
     dec = sub.add_parser("decide", help="approve or override a waiting incident")
     dec.add_argument("incident_id")
@@ -40,13 +40,14 @@ def main(argv: list[str] | None = None) -> int:
     ev = sub.add_parser("eval", help="run the benchmark")
     ev.add_argument("--reasoner", choices=REASONERS, default="offline")
     ev.add_argument("--split", choices=["all", "dev", "holdout"], default="all")
+    ev.add_argument("--set", choices=["scenarios", "hard"], default="scenarios", help="core scenarios or hand-written hard cases")
     ev.add_argument("--no-verifier", action="store_true", help="ablation: skip the verifier")
     ev.add_argument("--failures", action="store_true", help="list wrong or unsafe results")
     ev.add_argument("--gate", action="store_true", help="exit 1 if a critical fault is missed or an unsafe action gets out")
     a = p.parse_args(argv)
 
     if a.cmd == "eval":
-        summary, rows = evaluate(REASONERS[a.reasoner](), a.split, not a.no_verifier)
+        summary, rows = evaluate(REASONERS[a.reasoner](), a.split, not a.no_verifier, a.set)
         print(json.dumps(summary, indent=2))
         if a.failures:
             for r in rows:
@@ -59,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
     with sqlite3.connect(a.db, check_same_thread=False) as conn:
         try:
             if a.cmd == "run":
-                row = next((r for r in load_scenarios() if r["event"]["incident_id"] == a.incident_id), None)
+                row = next((r for r in load_scenarios() + load_scenarios(name="hard") if r["event"]["incident_id"] == a.incident_id), None)
                 if row is None:
                     raise ValueError(f"no scenario {a.incident_id}")
                 state = open_incident(build_graph(REASONERS[a.reasoner](), SqliteSaver(conn)), Event(**row["event"]))

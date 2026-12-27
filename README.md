@@ -1,4 +1,4 @@
-# fleet-swarm
+# Fleet Swarm
 
 Fault triage and escalation for a fleet of battery-electric buses. LLM agents diagnose and plan. Deterministic code decides what is dangerous and what is allowed.
 

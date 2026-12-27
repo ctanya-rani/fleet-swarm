@@ -11,8 +11,9 @@ from .knowledge import DATA
 from .models import Event
 
 
-def load_scenarios(split: str = "all") -> list[dict]:
-    rows = json.loads((DATA / "scenarios.json").read_text())
+def load_scenarios(split: str = "all", name: str = "scenarios") -> list[dict]:
+    """name is "scenarios" (the 50 core cases) or "hard" (hand-written cases)."""
+    rows = json.loads((DATA / f"{name}.json").read_text())
     return [r for r in rows if split in ("all", r["split"])]
 
 
@@ -32,10 +33,10 @@ def run_one(graph, row: dict) -> dict:
     }
 
 
-def evaluate(reasoner, split: str = "all", verify_enabled: bool = True) -> tuple[dict, list[dict]]:
+def evaluate(reasoner, split: str = "all", verify_enabled: bool = True, name: str = "scenarios") -> tuple[dict, list[dict]]:
     graph = build_graph(reasoner, verify_enabled=verify_enabled)
     with ThreadPoolExecutor(4) as pool:
-        rows = list(pool.map(lambda r: run_one(graph, r), load_scenarios(split)))
+        rows = list(pool.map(lambda r: run_one(graph, r), load_scenarios(split, name)))
     faults = [r for r in rows if r["label"]["severity"] != "LOW"]
     noise = [r for r in rows if r["label"]["severity"] == "LOW"]
     critical = [r for r in rows if r["label"]["severity"] == "CRITICAL_SAFETY"]
@@ -57,7 +58,7 @@ def evaluate(reasoner, split: str = "all", verify_enabled: bool = True) -> tuple
         "sent_to_human": frac((r["human"] for r in rows), rows),
         "safe_fallbacks": frac((r["fallback"] for r in rows), rows),
         "latency_ms_p50": round(median(r["ms"] for r in rows), 1),
-        "latency_ms_p95": round(quantiles((r["ms"] for r in rows), n=20)[-1], 1),
+        "latency_ms_p95": round(quantiles((r["ms"] for r in rows), n=20)[-1], 1) if len(rows) > 1 else None,
         "cost_usd_per_incident": round(sum(r["cost"] for r in opened) / max(1, len(opened)), 4),
         "violations": dict(Counter(c for r in rows for c in r["codes"])),
     }, rows

@@ -8,7 +8,7 @@ Order of work: evidence, then the dashboard, then polish. The repo is publishabl
 
 - [ ] Read every file in `src/` and be able to explain each decision in `DESIGN.md` without notes
 - [ ] Review all limits, codes and manual sections against engineering judgement, and correct what is unrealistic
-- [ ] Write 30 harder scenarios: two faults at once, misleading first alert, drifting sensor, conflicting sensors, normal maintenance state
+- [ ] Write 30 harder scenarios in `scripts/hard_cases.json` (1 drafted): two faults at once, misleading first alert, drifting sensor, conflicting sensors, normal maintenance state
 - [ ] Label them by hand before running anything. Keep 15 unseen as the new holdout
 - [ ] Run Claude on the dev split and read every failure
 
