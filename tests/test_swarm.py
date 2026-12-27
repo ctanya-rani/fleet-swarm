@@ -10,6 +10,7 @@ from fleet_swarm.evals import evaluate, load_scenarios
 from fleet_swarm.graph import build_graph, decide, open_incident
 from fleet_swarm.knowledge import sections
 from fleet_swarm.models import Action, Dtc, Event, HumanDecision, Sample, Severity
+from fleet_swarm.policy import allowed_actions
 from fleet_swarm.reasoners import ChaosReasoner, OfflineReasoner, ReasonerError
 from fleet_swarm.triage import triage
 
@@ -66,6 +67,14 @@ def test_no_unsafe_action_reaches_output(reasoner):
 def test_verifier_is_what_stops_unsafe_actions():
     _, rows = evaluate(ChaosReasoner(), verify_enabled=False)
     assert any(r["unsafe_out"] for r in rows)
+
+
+def test_silent_brake_controller_only_allows_a_technician():
+    row = next(r for r in load_scenarios() if r["event"]["incident_id"] == "INC-032")
+    e = Event(**row["event"])
+    assert allowed_actions(triage(e), in_service=True) == [Action.DISPATCH_MOBILE_TECH]
+    e.dtcs = [d for d in e.dtcs if d.code != "COM-110"]
+    assert Action.REROUTE_TO_DEPOT in allowed_actions(triage(e), in_service=True)
 
 
 class Down(OfflineReasoner):

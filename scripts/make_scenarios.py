@@ -50,6 +50,7 @@ def add(category, cause, section, severity, signals=None, dtcs=(), note="", drop
     # BUS-104 is parked in the depot; everything else is carrying passengers.
     bus = bus or f"BUS-10{rng.randint(1, 3)}"
     parked = bus == "BUS-104"
+    brakes = brakes or any(c == "COM-110" for _, c in dtcs)  # a silent brake controller counts as a brake fault
     samples = telemetry(rng, bus, signals or {}, drop, spikes)
     if severity == "CRITICAL_SAFETY":
         safe = ["HOLD_AT_DEPOT"] if parked else ["STOP_SAFELY"]
