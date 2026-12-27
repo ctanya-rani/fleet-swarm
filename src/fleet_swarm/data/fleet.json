@@ -1,0 +1,12 @@
+{
+  "vehicles": {
+    "BUS-101": {"route": "Line 4", "in_service": true, "km_to_terminus": 3.2, "depot_km": {"DEPOT-N": 6.1, "DEPOT-S": 11.4}},
+    "BUS-102": {"route": "Line 9", "in_service": true, "km_to_terminus": 14.8, "depot_km": {"DEPOT-N": 9.0, "DEPOT-S": 4.3}},
+    "BUS-103": {"route": "Line 4", "in_service": true, "km_to_terminus": 7.5, "depot_km": {"DEPOT-N": 2.2, "DEPOT-S": 13.0}},
+    "BUS-104": {"route": null, "in_service": false, "km_to_terminus": 0, "depot_km": {"DEPOT-N": 0, "DEPOT-S": 12.1}}
+  },
+  "depots": {
+    "DEPOT-N": {"free_bays": 0, "stock": {"P-3401": 1, "P-5203": 2, "P-5602": 3, "P-7403": 1}},
+    "DEPOT-S": {"free_bays": 2, "stock": {"P-3602": 1, "P-4205": 1, "P-4310": 1, "P-5401": 1, "P-6201": 1, "P-6302": 2, "P-7201": 1, "P-8201": 1}}
+  }
+}
