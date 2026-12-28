@@ -33,9 +33,9 @@ This is a supervised state machine with three LLM roles, not a free-running swar
 
 Confidence is still logged, so its calibration can be measured.
 
-**Persistence and trend, not a bare threshold.** One hot sample is usually noise. But persistence alone missed 3 of 16 critical faults in the first benchmark run: fast changes that began just before the window ended. The trend rule closed that gap.
+**Persistence and trend, not a bare threshold.** One hot sample is usually noise. But persistence alone missed 3 of the 16 faults then labelled critical in the first benchmark run: fast changes that began just before the window ended. The trend rule closed that gap.
 
-**Missing data is an alert.** A brake sensor that stops reporting is not a healthy brake.
+**Missing data is an alert.** A brake sensor that stops reporting is not a healthy brake. If the brake controller goes silent (COM-110), or both brake circuits stop reporting, the brakes are unmonitored and that is critical: page, `STOP_SAFELY`, human gate. The cost is that one loose connector can stop a bus.
 
 **Fail safe.** After two rejected retries, or if the model is down, the incident takes the policy default action, drops the unverified diagnosis and goes to a person.
 
@@ -52,25 +52,25 @@ Confidence is still logged, so its calibration can be measured.
 - `scripts/make_scenarios.py` injects a known fault and labels the scenario from it. It imports none of the triage or policy code, so the benchmark is able to fail the system.
 - Three reasoners share one graph: a no-LLM baseline, sabotaged agents and Claude.
 - CI fails if a critical fault is missed or an unsafe action gets out, with normal or sabotaged agents.
-- `scripts/seed_sweep.py` re-noises the scenarios. Over 100 seeds, triage missed 0 of 1,600 critical runs, opened 0 of 1,200 noise runs and over-escalated 1 of 2,200 degraded runs.
+- `scripts/seed_sweep.py` re-noises the scenarios. Over 100 seeds, triage missed 0 of 2,000 critical runs, opened 0 of 1,200 noise runs and over-escalated 1 of 1,800 degraded runs.
 
 ## Limits of the evidence
 
-- **No LLM benchmark exists yet.** Claude has answered one incident, INC-032, chosen because the baseline gets it wrong. It ran in a Claude Code session on the prompts the adapter builds, so the live API path is still tested against a stub only.
-- **The labels can share the policy's blind spots.** That run chose to keep driving with a silent brake controller. Policy allowed it and the labels did not call it unsafe, so the benchmark had passed. Both are fixed.
+- **No LLM benchmark exists yet.** Claude has answered one incident, INC-032, before and after the silent-brakes rule. It was chosen because the baseline gets it wrong. It ran in a Claude Code session on the prompts the adapter builds, so the live API path is still tested against a stub only.
+- **The labels can share the policy's blind spots.** That run chose to keep driving with a silent brake controller. Policy allowed it and the labels did not call it unsafe, so the benchmark had passed. The first fix restricted the action but raised no alarm, and the labels agreed with that too. With four labels corrected to critical (INC-029, 030, 032, 047), that version caught 16 of 20 and released 4 unsafe actions. The current rules catch 20.
 - **The benchmark is too easy.** The no-LLM baseline gets 34 of 38 root causes, which leaves an LLM four cases to win. Harder cascades are needed before any claim that the LLM adds value.
 - **The holdout is spent.** The trend rule was tuned after seeing all 50 scenarios. An unseen set is needed for any published number.
 - **One author.** Manual, scenarios and rules came from the same source, so shared blind spots are likely.
-- **The 1,600 critical runs are 16 scenarios with different noise.** They show stability, not coverage.
+- **The 2,000 critical runs are 20 scenarios with different noise.** They show stability, not coverage.
 - **Zero unsafe outputs partly follows from the design.** The verifier forbids those actions. The informative figure is how often a real model proposes one.
 - **Baseline latency means nothing for production.** It contains no model calls.
 
 ## Known faults
 
-- **A silent brake controller (COM-110) is still DEGRADED.** The action is restricted, but there is no page and no human gate, so nothing tells the driver to stop.
+- **Any silent brake controller stops the bus.** There is no check for a brief dropout, so false stops are possible. Their rate on real buses is unknown.
 - **The diagnosing agent and the judge never see readings.** They get alerts only. For INC-032 Claude had to infer a normal 24 V supply that the event had recorded.
 - **A steady leak can be LOW.** Brake pressure falling from 860 to 630 kPa in one window crosses no limit and is not projected to, so nothing opens.
-- **Triage waits for the window to end.** In INC-048 the critical code arrives at 60 s and the page is written after 115 s.
+- **Triage waits for the window to end.** In INC-048 the critical code arrives at 60 s and the page is written after 115 s. In INC-032 the gap is 95 s.
 - **The no-LLM planner ignores stock.** It takes the nearest depot with a free bay. INC-048's order names a depot without the part.
 
 ## Not built

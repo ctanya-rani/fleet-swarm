@@ -152,12 +152,14 @@ def build_graph(reasoner: Reasoner, checkpointer=None, verify_enabled: bool = Tr
             root_cause=d.root_cause, manual_section=d.section_id, depot_id=p.depot_id, part_id=part,
             part_in_stock=bool(part and stock.get(part)), alerts=[a.id for a in tri.alerts],
         )
+        holders = ", ".join(k for k, v in fleet()["depots"].items() if v["stock"].get(part))
+        where = f"{part}, in stock at {holders or 'no depot'}" if part else "n/a"
         brief = "\n".join([
             f"{tri.severity} {event.vehicle_id} ({event.incident_id})",
             f"Action: {p.action}",
             f"Cause: {d.root_cause}" + (f', manual {d.section_id}: "{d.quote}"' if section else ". No verified cause, needs a technician."),
             f"Alerts: {'; '.join(a.text for a in tri.alerts)}",
-            f"Depot: {p.depot_id or 'none free'}. Part: {part or 'n/a'}{'' if not part else ' in stock' if order.part_in_stock else ' NOT in stock'}",
+            f"Depot: {p.depot_id or 'none chosen'}. Part: {where}",
         ])
         human = tri.severity == Severity.CRITICAL or s["fallback"] or d.root_cause == UNKNOWN
         return {"work_order": order.model_dump(mode="json"), "brief": brief, "status": "awaiting_human" if human else "ready", "trace": _step("draft", t0, "brief and work order")}

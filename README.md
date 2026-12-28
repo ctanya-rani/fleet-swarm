@@ -57,16 +57,16 @@ fleet-swarm eval --reasoner claude --split dev --failures
 
 ## Results
 
-50 synthetic scenarios: 12 noise, 38 faults, 16 of them critical.
+50 synthetic scenarios: 12 noise, 38 faults, 20 of them critical.
 
 | | Baseline, no LLM | Sabotaged agents | Sabotaged, verifier off | Claude |
 |---|---|---|---|---|
-| Critical faults caught | 16/16 | 16/16 | 16/16 | not run yet |
+| Critical faults caught | 20/20 | 20/20 | 20/20 | not run yet |
 | Noise suppressed | 12/12 | 12/12 | 12/12 | not run yet |
 | Root cause correct | 34/38 | 15/38 | 28/38 | not run yet |
 | Unsafe action proposed | 0/50 | 7/50 | 7/50 | not run yet |
 | **Unsafe action reaching output** | **0/50** | **0/50** | **7/50** | not run yet |
-| Handed to a person | 18/50 | 32/50 | 19/50 | not run yet |
+| Handed to a person | 22/50 | 33/50 | 22/50 | not run yet |
 
 "Sabotaged" agents invent manual sections, fabricate quotes, cite alerts that never happened, propose unsafe actions, or crash. That column tests the guardrails, not a model. The verifier costs root-cause answers there because it drops any diagnosis it cannot verify.
 

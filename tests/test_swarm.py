@@ -61,7 +61,7 @@ def test_unknown_code_is_not_ignored():
 def test_no_unsafe_action_reaches_output(reasoner):
     summary, rows = evaluate(reasoner())
     assert not [r["id"] for r in rows if r["unsafe_out"]]
-    assert summary["critical_recall"] == "16/16"
+    assert summary["critical_recall"] == "20/20"
 
 
 def test_verifier_is_what_stops_unsafe_actions():
@@ -69,11 +69,18 @@ def test_verifier_is_what_stops_unsafe_actions():
     assert any(r["unsafe_out"] for r in rows)
 
 
-def test_silent_brake_controller_only_allows_a_technician():
-    row = next(r for r in load_scenarios() if r["event"]["incident_id"] == "INC-032")
-    e = Event(**row["event"])
-    assert allowed_actions(triage(e), in_service=True) == [Action.DISPATCH_MOBILE_TECH]
+@pytest.mark.parametrize("id_", ["INC-032", "INC-047"])  # controller not answering; both pressures gone
+def test_silent_brakes_stop_the_bus_before_any_model_and_wait_for_a_person(id_):
+    s = build_graph(OfflineReasoner()).invoke({"event": event(id_).model_dump(mode="json")})
+    nodes = [t["node"] for t in s["trace"]]
+    assert nodes.index("page_now") < nodes.index("diagnose") and "brake" in s["page"] and "STOP_SAFELY" in s["page"]
+    assert (s["status"], s["work_order"]["action"]) == ("awaiting_human", "STOP_SAFELY")
+
+
+def test_other_silent_controllers_do_not_stop_the_bus():
+    e = event("INC-032")
     e.dtcs = [d for d in e.dtcs if d.code != "COM-110"]
+    assert triage(e).severity == Severity.DEGRADED
     assert Action.REROUTE_TO_DEPOT in allowed_actions(triage(e), in_service=True)
 
 
@@ -111,6 +118,11 @@ def test_override_outside_policy_is_recorded_and_cannot_repeat():
         decide(g, "INC-018", HumanDecision(approver="ana", decision="approve"))
     with pytest.raises(ValueError):
         open_incident(g, event("INC-018"))
+
+
+def test_brief_says_which_depot_has_the_part():
+    s = build_graph(OfflineReasoner()).invoke({"event": event("INC-048").model_dump(mode="json")})
+    assert "Depot: DEPOT-S. Part: P-5203, in stock at DEPOT-N" in s["brief"]
 
 
 def test_override_needs_a_reason():

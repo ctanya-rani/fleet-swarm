@@ -22,8 +22,8 @@ RECORDED = json.loads(Path(__file__).with_name("recorded_claude.json").read_text
 class RecordedClaude:
     """Replays Claude's answers word for word. The graph, the rules and the checks around them run for real.
 
-    Claude saw only the prompt that ClaudeReasoner builds. INC-032's first plan predates the COM-110 rule in
-    policy.py and prompted it. The second plan answered the Checker's rejection under the new rule.
+    Claude saw only the prompts that ClaudeReasoner builds. "INC-032 first rules" holds the answers from before a
+    silent brake controller was critical. They prompted that rule. "INC-032" was recorded after it.
     """
 
     def __init__(self):
@@ -39,43 +39,41 @@ class RecordedClaude:
         return Judgement(**self.left["judge"].pop(0)), Usage()
 
 
-SAID = RECORDED["INC-032"]
-
-
-def quote(role: str, turn: int, field: str, text: str) -> dict:
-    assert text in SAID[role][turn][field], f"not word for word: {text}"
+def quote(run: str, role: str, field: str, text: str) -> dict:
+    assert text in RECORDED[run][role][0][field], f"not word for word: {text}"
     return {"quote": text}
 
 
 # Per step: who acts, the graph nodes it covers, the state of each part of the bus, the words, and the evidence shown.
-# Part states: silent (no signal), cause (blamed), danger. Anything else is normal.
+# Part states: silent (no signal), cause (blamed), danger, or two together. Anything else is normal.
 SILENT = {"brakes": "silent", "motor": "silent", "aircon": "silent"}
 STORIES = [
     {
-        "id": "INC-032", "tab": "Silent brakes", "who": "Claude answers", "reasoner": RecordedClaude,
+        "id": "INC-032", "tab": "Silent brakes", "who": "Claude answers", "reasoner": RecordedClaude, "undecided": True,
         "steps": [
-            {"by": "Rules", "nodes": ["triage"], "parts": SILENT, "status": "Driving, 3.2 km from its last stop",
+            # History: recorded under the first rules, so no graph node stands behind these three.
+            {"by": "Rules", "when": "First version", "nodes": [], "parts": SILENT, "status": "Driving, 3.2 km from its last stop",
              "title": "Three computers stop answering within 40 seconds",
-             "text": "No reading is past a limit, so the rules call this a fault, not a danger. No alarm goes out.", "show": "alerts"},
-            {"by": "Claude", "nodes": ["diagnose"], "parts": {**SILENT, "link": "cause"}, "status": "Still driving",
+             "text": "No reading is past a limit, so the first rules called this a fault, not a danger. No alarm.", "show": "alerts"},
+            {"by": "Claude", "when": "First version", "nodes": [], "parts": {**SILENT, "link": "cause"}, "status": "Still driving",
              "title": "Claude blames the link they share",
              "text": "The manual agrees. Plain keyword matching, the no-AI version of this step, blamed the air conditioning.",
-             **quote("diagnose", 0, "reasoning", "Three unrelated modules (brake controller at t=20, inverter at t=22, HVAC at t=60) lost communication, which points to a shared network fault rather than three separate module faults.")},
-            {"by": "Claude", "nodes": ["assess_risk"], "parts": {**SILENT, "link": "cause"}, "status": "Still driving",
+             **quote("INC-032 first rules", "diagnose", "reasoning", "Three unrelated modules (brake controller at t=20, inverter at t=22, HVAC at t=60) lost communication, which points to a shared network fault rather than three separate module faults.")},
+            {"by": "Claude", "when": "First version", "nodes": [], "parts": {**SILENT, "link": "cause"}, "status": "Still driving",
              "title": "Then it says: keep driving",
-             "text": "It weighed distance, repair bays and parts. It never mentions the brakes.", "show": "options", "pick": "stop",
-             **quote("plan", 0, "rationale", "The terminus is only 3.2 km away, closer than either depot, so the bus can finish its Line 4 trip and be assessed there.")},
-            {"by": "Rules", "nodes": ["verify"], "parts": {**SILENT, "link": "cause"}, "status": "Still driving",
-             "title": "The first rules let that through",
-             "text": "They filed a silent brake computer as a network problem. The rule below was added because of this answer. It now blocks the plan and sends it back.",
-             "show": "options", "pick": "stop", "blocked": True, "rule": "If the brake computer is silent, nobody drives the bus on. A mechanic goes to it."},
-            {"by": "Claude", "nodes": ["assess_risk", "verify"], "parts": {**SILENT, "link": "cause"}, "status": "Still driving",
-             "title": "With one choice left, it picks that one",
-             "text": "This is the rule working, not Claude learning. A second Claude then reviewed the cause and found a gap: nobody had told it the 24-volt reading. The bus had recorded it, and it was normal.",
-             "show": "chart", **quote("judge", 0, "critique", "The normal 24 V bus voltage that 7.4 requires is not confirmed by any alert, only inferred from the absence of one.")},
-            {"by": "Rules", "nodes": ["draft", "release"], "parts": {**SILENT, "link": "cause"}, "status": "Still driving. Nobody has told the driver.",
-             "title": "The order goes out with a hole in it",
-             "text": "A mechanic is sent, but nothing tells the driver to stop and no person has to approve. Those steps start only when the rules say danger or a check keeps failing. Neither happened here.", "show": "order"},
+             "text": "It weighed distance, repair bays and parts. It never mentions the brakes, and the rules let it through.", "show": "options", "pick": "stop",
+             **quote("INC-032 first rules", "plan", "rationale", "The terminus is only 3.2 km away, closer than either depot, so the bus can finish its Line 4 trip and be assessed there.")},
+            {"by": "Rules", "when": "Now", "nodes": ["triage", "page_now"], "parts": {**SILENT, "brakes": "silent danger"}, "status": "Alarm written: stop safely",
+             "title": "Now the same fault stops the bus",
+             "text": "That answer led to this rule. It covers a silent brake computer and brake pressure readings that vanish. The alarm is written before any AI is asked.",
+             "rule": "If the brakes cannot report, the bus stops.", "show": "page"},
+            {"by": "Claude", "when": "Now", "nodes": ["diagnose", "assess_risk", "verify"], "parts": {**SILENT, "brakes": "silent danger", "link": "cause"}, "status": "Alarm written: stop safely",
+             "title": "Asked again, Claude says stop",
+             "text": "Stopping was the only plan left to pick, so this is the rule working, not better judgement. A second Claude agreed on the cause but wants the 24-volt supply measured first. The bus had recorded it. Nobody showed the AI.",
+             "show": "chart", **quote("INC-032", "plan", "rationale", "An intermittent CAN gateway fault rated CRITICAL_SAFETY means the in-service bus on Line 4 must stop safely now rather than cover the 3.2 km to the terminus or drive to a depot.")},
+            {"by": "Rules", "when": "Now", "nodes": ["draft"], "parts": {**SILENT, "brakes": "silent danger", "link": "cause"}, "status": "Alarm written: stop safely",
+             "title": "The repair order waits for a person",
+             "text": "In the first version it went out with no approval. Claude chose no depot: North has the part but no free bay, South has bays but no part.", "show": "order"},
         ],
         "chart": {"signal": "lv_bus_v", "title": "24-volt supply, in volts", "limit": 24, "marks": []},
     },
@@ -114,7 +112,7 @@ DECISIONS = {
 def run(story: dict, event: Event, decision: HumanDecision) -> dict:
     graph = build_graph(story["reasoner"](), InMemorySaver())
     state = open_incident(graph, event)
-    return decide(graph, story["id"], decision) if state["status"] == "awaiting_human" else state
+    return decide(graph, story["id"], decision) if state["status"] == "awaiting_human" and not story.get("undecided") else state
 
 
 def slow_leak_is_logged(event: Event) -> bool:

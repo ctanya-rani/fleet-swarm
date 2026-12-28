@@ -45,12 +45,13 @@ DTCS = {
     "AIR-101": ("brakes", D, "air compressor drive fault"),
     "HVA-022": ("hvac", D, "low refrigerant pressure"),
     "LVS-003": ("low_voltage", D, "DC-DC converter output fault"),
-    "COM-110": ("network", D, "communication timeout: brake controller"),
+    "COM-110": ("network", C, "communication timeout: brake controller"),  # nobody can vouch for silent brakes
     "COM-120": ("network", D, "communication timeout: inverter"),
     "COM-130": ("network", D, "communication timeout: HVAC"),
 }
 
 SAFETY_SIGNALS = ("brake_air_c1_kpa", "brake_air_c2_kpa", "batt_cell_temp_max_c")
+BRAKES = {"brake_air_c1_kpa", "brake_air_c2_kpa"}
 SAMPLE_PERIOD_S = 5
 
 
@@ -118,12 +119,13 @@ def triage(event: Event) -> Triage:
             t, v = good[-1]
             add(f"{name}:trend", lim.subsystem, C, f"rapid {'rise' if lim.high else 'loss'} of {lim.label} ({v:g} {lim.unit}), critical limit imminent", t)
 
-    # Silence is not health: a safety signal that stops reporting is an alert.
+    # Silence is not health: a safety signal that stops reporting is an alert. Losing both brake circuits
+    # means the brakes are unmonitored, the same danger as a silent brake controller.
     expected = event.window_s // SAMPLE_PERIOD_S
-    for name in SAFETY_SIGNALS:
-        if len(series.get(name, [])) < expected / 2:
-            lim = LIMITS[name]
-            add(f"{name}:missing", lim.subsystem, D, f"{lim.label} data missing", 0)
+    missing = [name for name in SAFETY_SIGNALS if len(series.get(name, [])) < expected / 2]
+    for name in missing:
+        lim = LIMITS[name]
+        add(f"{name}:missing", lim.subsystem, C if name in BRAKES and BRAKES <= set(missing) else D, f"{lim.label} data missing", 0)
 
     speed = dict(series.get("speed_kph", []))
     door = [(t, v >= 1 and speed.get(t, 0) > 5) for t, v in series.get("door_open", [])]

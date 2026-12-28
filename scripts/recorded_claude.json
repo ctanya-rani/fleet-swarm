@@ -1,5 +1,5 @@
 {
- "INC-032": {
+ "INC-032 first rules": {
   "diagnose": [
    {
     "root_cause": "CAN_GATEWAY_INTERMITTENT",
@@ -30,6 +30,35 @@
    {
     "supported": true,
     "critique": "Section 7.4 fits: three separate modules (brake controller, inverter, HVAC) report communication timeouts, and no alert contradicts a shared gateway or backbone connector fault. The normal 24 V bus voltage that 7.4 requires is not confirmed by any alert, only inferred from the absence of one. The diagnosis states this openly and asks for a check, so measure the 24 V bus before acting on the gateway. A loose backbone connector remains an equally possible cause under the same section."
+   }
+  ]
+ },
+ "INC-032": {
+  "diagnose": [
+   {
+    "root_cause": "CAN_GATEWAY_INTERMITTENT",
+    "section_id": "7.4",
+    "quote": "Communication timeout codes from several modules with a normal 24 V bus voltage indicate an intermittent CAN gateway or a loose backbone connector.",
+    "evidence": [
+     "COM-110",
+     "COM-120",
+     "COM-130"
+    ],
+    "confidence": 0.85,
+    "reasoning": "Three unrelated modules lost communication: the brake controller first (t=20), then the inverter (t=22) and HVAC (t=60). One shared network fault explains all three better than separate module faults. There is no low 24 V alert or DC-DC converter code, so section 7.2 is not supported, and no HVAC overcurrent or inverter temperature alert supports 6.2 or 4.2. The 24 V bus voltage is not reported directly; it is only inferred to be normal from the absence of an alert, so it should be measured to confirm."
+   }
+  ],
+  "plan": [
+   {
+    "action": "STOP_SAFELY",
+    "depot_id": null,
+    "rationale": "An intermittent CAN gateway fault rated CRITICAL_SAFETY means the in-service bus on Line 4 must stop safely now rather than cover the 3.2 km to the terminus or drive to a depot. No depot is assigned because DEPOT-N (6.1 km) has 1 part but no free bay, while DEPOT-S (11.4 km) has 2 free bays but no part."
+   }
+  ],
+  "judge": [
+   {
+    "supported": true,
+    "critique": "Section 7.4 fits: COM-110, COM-120 and COM-130 are communication timeouts from three separate modules, which is the pattern it describes, and no alert contradicts it. The one unproven condition is the normal 24 V bus voltage. No reading is given, and the section warns that missing data must not be read as normal data. The diagnosis states this gap and asks for a measurement, so the bus voltage must be measured before the root cause is treated as confirmed."
    }
   ]
  }

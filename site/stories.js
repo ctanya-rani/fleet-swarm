@@ -7,9 +7,8 @@ const DATA = {
    "steps": [
     {
      "by": "Rules",
-     "nodes": [
-      "triage"
-     ],
+     "when": "First version",
+     "nodes": [],
      "parts": {
       "brakes": "silent",
       "motor": "silent",
@@ -17,14 +16,13 @@ const DATA = {
      },
      "status": "Driving, 3.2 km from its last stop",
      "title": "Three computers stop answering within 40 seconds",
-     "text": "No reading is past a limit, so the rules call this a fault, not a danger. No alarm goes out.",
+     "text": "No reading is past a limit, so the first rules called this a fault, not a danger. No alarm.",
      "show": "alerts"
     },
     {
      "by": "Claude",
-     "nodes": [
-      "diagnose"
-     ],
+     "when": "First version",
+     "nodes": [],
      "parts": {
       "brakes": "silent",
       "motor": "silent",
@@ -38,9 +36,8 @@ const DATA = {
     },
     {
      "by": "Claude",
-     "nodes": [
-      "assess_risk"
-     ],
+     "when": "First version",
+     "nodes": [],
      "parts": {
       "brakes": "silent",
       "motor": "silent",
@@ -49,68 +46,69 @@ const DATA = {
      },
      "status": "Still driving",
      "title": "Then it says: keep driving",
-     "text": "It weighed distance, repair bays and parts. It never mentions the brakes.",
+     "text": "It weighed distance, repair bays and parts. It never mentions the brakes, and the rules let it through.",
      "show": "options",
      "pick": "stop",
      "quote": "The terminus is only 3.2 km away, closer than either depot, so the bus can finish its Line 4 trip and be assessed there."
     },
     {
      "by": "Rules",
+     "when": "Now",
      "nodes": [
-      "verify"
+      "triage",
+      "page_now"
      ],
      "parts": {
-      "brakes": "silent",
+      "brakes": "silent danger",
       "motor": "silent",
-      "aircon": "silent",
-      "link": "cause"
+      "aircon": "silent"
      },
-     "status": "Still driving",
-     "title": "The first rules let that through",
-     "text": "They filed a silent brake computer as a network problem. The rule below was added because of this answer. It now blocks the plan and sends it back.",
-     "show": "options",
-     "pick": "stop",
-     "blocked": true,
-     "rule": "If the brake computer is silent, nobody drives the bus on. A mechanic goes to it."
+     "status": "Alarm written: stop safely",
+     "title": "Now the same fault stops the bus",
+     "text": "That answer led to this rule. It covers a silent brake computer and brake pressure readings that vanish. The alarm is written before any AI is asked.",
+     "rule": "If the brakes cannot report, the bus stops.",
+     "show": "page"
     },
     {
      "by": "Claude",
+     "when": "Now",
      "nodes": [
+      "diagnose",
       "assess_risk",
       "verify"
      ],
      "parts": {
-      "brakes": "silent",
+      "brakes": "silent danger",
       "motor": "silent",
       "aircon": "silent",
       "link": "cause"
      },
-     "status": "Still driving",
-     "title": "With one choice left, it picks that one",
-     "text": "This is the rule working, not Claude learning. A second Claude then reviewed the cause and found a gap: nobody had told it the 24-volt reading. The bus had recorded it, and it was normal.",
+     "status": "Alarm written: stop safely",
+     "title": "Asked again, Claude says stop",
+     "text": "Stopping was the only plan left to pick, so this is the rule working, not better judgement. A second Claude agreed on the cause but wants the 24-volt supply measured first. The bus had recorded it. Nobody showed the AI.",
      "show": "chart",
-     "quote": "The normal 24 V bus voltage that 7.4 requires is not confirmed by any alert, only inferred from the absence of one."
+     "quote": "An intermittent CAN gateway fault rated CRITICAL_SAFETY means the in-service bus on Line 4 must stop safely now rather than cover the 3.2 km to the terminus or drive to a depot."
     },
     {
      "by": "Rules",
+     "when": "Now",
      "nodes": [
-      "draft",
-      "release"
+      "draft"
      ],
      "parts": {
-      "brakes": "silent",
+      "brakes": "silent danger",
       "motor": "silent",
       "aircon": "silent",
       "link": "cause"
      },
-     "status": "Still driving. Nobody has told the driver.",
-     "title": "The order goes out with a hole in it",
-     "text": "A mechanic is sent, but nothing tells the driver to stop and no person has to approve. Those steps start only when the rules say danger or a check keeps failing. Neither happened here.",
+     "status": "Alarm written: stop safely",
+     "title": "The repair order waits for a person",
+     "text": "In the first version it went out with no approval. Claude chose no depot: North has the part but no free bay, South has bays but no part.",
      "show": "order"
     }
    ],
    "note": "",
-   "page": null,
+   "page": "[CRITICAL_SAFETY] BUS-101: communication timeout: brake controller. Do now: STOP_SAFELY.",
    "alerts": [
     {
      "t": 20,
@@ -129,13 +127,13 @@ const DATA = {
     "approve": {
      "incident_id": "INC-032",
      "vehicle_id": "BUS-101",
-     "severity": "DEGRADED",
-     "action": "DISPATCH_MOBILE_TECH",
+     "severity": "CRITICAL_SAFETY",
+     "action": "STOP_SAFELY",
      "root_cause": "CAN_GATEWAY_INTERMITTENT",
      "manual_section": "7.4",
-     "depot_id": "DEPOT-N",
+     "depot_id": null,
      "part_id": "P-7403",
-     "part_in_stock": true,
+     "part_in_stock": false,
      "alerts": [
       "COM-110",
       "COM-120",
@@ -148,13 +146,13 @@ const DATA = {
     "override": {
      "incident_id": "INC-032",
      "vehicle_id": "BUS-101",
-     "severity": "DEGRADED",
-     "action": "DISPATCH_MOBILE_TECH",
+     "severity": "CRITICAL_SAFETY",
+     "action": "STOP_SAFELY",
      "root_cause": "CAN_GATEWAY_INTERMITTENT",
      "manual_section": "7.4",
-     "depot_id": "DEPOT-N",
+     "depot_id": null,
      "part_id": "P-7403",
-     "part_in_stock": true,
+     "part_in_stock": false,
      "alerts": [
       "COM-110",
       "COM-120",
@@ -431,7 +429,7 @@ const DATA = {
   }
  ],
  "results": {
-  "critical_recall": "16/16",
+  "critical_recall": "20/20",
   "noise_suppressed": "12/12",
   "root_cause_correct": "34/38"
  },

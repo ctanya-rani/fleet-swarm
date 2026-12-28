@@ -40,10 +40,11 @@ button:disabled{opacity:.4;cursor:default;background:none}
 .plate{fill:#fff;stroke:#14202a;stroke-width:3}.wire{fill:none;stroke:#fff;stroke-width:5}
 #bus text{font:800 25px Overpass,Arial,sans-serif;fill:#14202a;text-anchor:middle}
 .silent .plate{stroke-dasharray:9 7;fill:#dfe6ea}.silent text{opacity:.62}.silent .wire{stroke-dasharray:4 12}
-.cause .plate{fill:var(--warn)}.danger .plate{fill:var(--redfill)}#bus .danger text{fill:#fff}
+.cause .plate{fill:var(--warn)}.danger .plate{fill:var(--redfill)}#bus .danger text{fill:#fff;opacity:1}
 #ctl{display:flex;align-items:center;gap:10px;margin-top:12px}#ctl span{margin-left:auto;font-size:15px;color:var(--soft)}
 #say{padding-top:18px}
 .by{display:inline-block;font-weight:800;font-size:15px;line-height:1;padding:6px 9px 5px;border-radius:4px;background:var(--ink);color:var(--bg);margin-bottom:10px}
+.when{font-weight:600;font-size:15px;margin-left:10px;color:var(--soft)}
 .by.ai{background:var(--warn);color:#14202a}.by.you{background:var(--bus);color:#fff}
 #say h2{font-size:clamp(23px,2.6vw,30px)}
 blockquote{margin:0 0 12px;font-size:19px;line-height:1.42;font-weight:600}
@@ -77,7 +78,7 @@ table,tbody,tr,td,th{display:block}caption{display:block}tr{border-top:1px solid
 <nav class="in"><span>Fleet Swarm, by <a href="https://chaitanyarani.com/">Chaitanya Rani</a></span><a href="https://github.com/ctanya-rani/fleet-swarm">Code on GitHub</a></nav>
 <header class="in">
 <h1>The AI said keep driving.<br>The brake computer was silent.</h1>
-<p>And the safety rules allowed it. Fleet Swarm is a prototype that sorts faults on electric buses: fixed rules judge the danger, AI looks for the cause. The buses are invented. Claude’s quotes are real, recorded in December 2026.</p>
+<p>And the first safety rules allowed it. Now they stop the bus. Fleet Swarm is a prototype that sorts faults on electric buses: fixed rules judge the danger, AI looks for the cause. The buses are invented. Claude’s quotes are real, recorded in December 2026.</p>
 </header>
 <main class="in">
 <div class="tabs" id="tabs" role="group" aria-label="Choose a fault"></div>
@@ -101,17 +102,17 @@ table,tbody,tr,td,th{display:block}caption{display:block}tr{border-top:1px solid
 <section><h2>What the checks stop</h2>
 <p>The same 50 invented cases, run twice with sabotaged agents that make up manual pages, misquote, crash or say “do nothing”. Each square is a case. Red means an unsafe order got out.</p>
 <div class="half" style="margin-top:20px"><div><h3 id="offh"></h3><div class="dots" id="off"></div></div><div><h3 id="onh"></h3><div class="dots" id="on"></div></div></div>
-<p style="margin-top:16px">The zero is what the checks are built to give, so it proves the lock works, not that the AI is safe. How often Claude proposes something unsafe has not been measured. In the one recorded case, it did so once.</p>
+<p style="margin-top:16px">The zero is what the checks are built to give, so it proves the lock works, not that the AI is safe. How often Claude proposes something unsafe has not been measured. In the one recorded case, it did, until the rules changed.</p>
 <table><caption>Same 50 cases, no sabotage and no AI</caption><tbody id="res"></tbody></table>
 </section>
 
 <section><h2>What is still wrong</h2>
 <ol>
-<li><b>A silent brake computer raises no alarm.</b> The new rule changes the plan, but the driver is not told to stop and nobody has to approve.</li>
+<li><b>One loose wire can now stop a bus.</b> Silent brakes always mean stop, even if the brakes are fine. How often that would strand passengers is not known.</li>
 <li><b>The AI is not shown the bus’s readings.</b> It gets the alerts and manual pages, so it had to guess that the 24-volt supply was normal.</li>
 <li><b>A steady brake leak can pass as harmless.</b> The rules look for a limit crossed or about to be crossed, not for pressure that keeps falling.</li>
-<li><b>It works on finished two-minute recordings.</b> A real bus needs every reading checked as it arrives.</li>
-<li><b>Claude has answered one case of 50,</b> picked because keyword matching got it wrong.</li>
+<li><b>It works on finished two-minute recordings.</b> The silent-brakes alarm comes 95 seconds after the computer goes quiet. A real bus needs every reading checked as it arrives.</li>
+<li><b>Claude has answered one case of 50,</b> before and after the rule change. It was picked because keyword matching got it wrong.</li>
 <li><b>Nothing is sent.</b> Alarms and orders are written, but no driver, mechanic or depot receives them.</li>
 </ol></section>
 </main>
@@ -137,9 +138,10 @@ const show={
   alerts:x=>`<dl>${x.alerts.map(a=>`<dt>${a.t} s</dt><dd>${a.text.split(': ')[1].replace('brake controller','Brake computer').replace('inverter','Motor computer').replace('HVAC','Air conditioning computer')}: no answer</dd>`).join('')}</dl>`,
   options:(x,t)=>DATA.options.map(o=>{const on=o.id===t.pick;return `<div class="opt ${on?t.blocked?'no':'on':''}"><b>${o.name}</b><div class="bar" style="width:${o.km/11.4*100}%"></div><small>${o.km} km${o.bays===null?'':`, ${o.bays?o.bays+' free bays':'no free bay'}, ${o.part?'has the part':'no part'}`}${on?t.blocked?'. Blocked':'. Claude’s pick':''}</small></div>`}).join(''),
   chart:(x,t)=>(t.page?`<p class="mono">${x.page}</p>`:'')+chart(x.chart),
+  page:x=>`<p class="mono">${x.page}</p>`,
   note:x=>`<p class="mono">“${x.note}”</p>`,
   decide:()=>`<div class="pair"><button class="go" id="yes">Approve: stop safely</button><button id="no">Overrule: keep driving</button></div>`,
-  order:x=>{const o=x.orders[choice],r=[['Order',ACTION[o.action]],['Cause',CAUSE[o.root_cause]],['Part',`${o.part_id}, ${o.part_in_stock?'in stock at':'not in stock at'} ${DEPOT[o.depot_id]}`,!o.part_in_stock],['Approved by',o.approved_by?'You':'Nobody',!o.approved_by]];
+  order:x=>{const o=x.orders[choice],r=[['Order',ACTION[o.action]],['Cause',CAUSE[o.root_cause]],['Part',o.part_id+', '+(o.depot_id?`${o.part_in_stock?'in stock at':'not in stock at'} ${DEPOT[o.depot_id]}`:'no depot chosen'),!o.part_in_stock],['Approved by',o.approved_by?'You':'Nobody yet',!o.approved_by]];
     if(o.policy_exception)r.push(['Reason given',o.override_reason],['Breaks the rules','Yes',1]);
     return `<dl>${r.map(([a,b,c])=>`<dt>${a}</dt><dd${c?' class="bad"':''}>${b}</dd>`).join('')}</dl>`}
 };
@@ -150,7 +152,7 @@ function draw(){
   PARTS.forEach(p=>$('p-'+p).setAttribute('class',t.parts[p]||''));
   $('status').textContent=end&&choice==='override'?'Order released: keep driving':t.status;
   $('count').textContent=n>1?`${i+1} of ${n}`:'';
-  $('say').innerHTML=`<span class="by ${t.by==='Claude'?'ai':t.by==='You'?'you':''}">${t.by}</span><h2>${ti}</h2>${t.quote?`<blockquote>“${t.quote}”</blockquote>`:''}<p>${te}</p><div id="show">${t.rule?`<p class="law">${t.rule}</p>`:''}${show[t.show]?.(x,t)??''}</div>`;
+  $('say').innerHTML=`<span class="by ${t.by==='Claude'?'ai':t.by==='You'?'you':''}">${t.by}</span>${t.when?`<span class="when">${t.when}</span>`:''}<h2>${ti}</h2>${t.quote?`<blockquote>“${t.quote}”</blockquote>`:''}<p>${te}</p><div id="show">${t.rule?`<p class="law">${t.rule}</p>`:''}${show[t.show]?.(x,t)??''}</div>`;
   $('back').disabled=i===0;
   $('next').disabled=t.show==='decide';
   $('next').textContent=i<n-1?'Next':s<S.length-1?`Next fault: ${S[s+1].tab.toLowerCase()}`:'Back to the first fault';
@@ -165,7 +167,7 @@ const {off,on}=DATA.sabotage,dots=f=>Array.from({length:50},(_,k)=>`<i${f(k)?' c
 $('offh').textContent=`Checks off: ${off.length} unsafe orders`;$('onh').textContent=`Checks on: ${on}`;
 $('off').innerHTML=dots(k=>off.includes(k));$('on').innerHTML=dots(k=>k<on);
 const R=DATA.results,f=t=>t.replace('/',' of ');
-$('res').innerHTML=[['Dangerous faults caught',R.critical_recall,'An early version missed 3. The fix was tuned on these same cases, so expect worse on new ones.'],['Sensor glitches ignored',R.noise_suppressed,'All invented by the same author as the rules.'],['Cause named correctly',R.root_cause_correct,'By keyword matching. That leaves AI only four cases to win, so the test is too easy to show AI is worth adding.']].map(([a,b,c])=>`<tr><th scope="row">${a}</th><td>${f(b)}</td><td>${c}</td></tr>`).join('');
+$('res').innerHTML=[['Dangerous faults caught',R.critical_recall,'The first version missed 3. Then the answer key itself proved wrong on 4 silent-brake cases. All were fixed on these same cases, so expect worse on new ones.'],['Sensor glitches ignored',R.noise_suppressed,'All invented by the same author as the rules.'],['Cause named correctly',R.root_cause_correct,'By keyword matching. That leaves AI only four cases to win, so the test is too easy to show AI is worth adding.']].map(([a,b,c])=>`<tr><th scope="row">${a}</th><td>${f(b)}</td><td>${c}</td></tr>`).join('');
 }
 </script>
 </body>
