@@ -31,8 +31,8 @@ const DATA = {
      },
      "status": "Still driving",
      "title": "Claude blames the link they share",
-     "text": "The manual agrees. Plain keyword matching, the no-AI version of this step, blamed the air conditioning.",
-     "quote": "Three unrelated modules (brake controller at t=20, inverter at t=22, HVAC at t=60) lost communication, which points to a shared network fault rather than three separate module faults."
+     "text": "All three computers talk over one shared link, so one broken link explains everything. The repair manual agrees. Simple keyword matching, with no AI, blamed the air conditioning.",
+     "quote": "a shared network fault rather than three separate module faults"
     },
     {
      "by": "Claude",
@@ -87,7 +87,7 @@ const DATA = {
      "title": "Asked again, Claude says stop",
      "text": "Stopping was the only plan left to pick, so this is the rule working, not better judgement. A second Claude agreed on the cause but wants the 24-volt supply measured first. The bus had recorded it. Nobody showed the AI.",
      "show": "chart",
-     "quote": "An intermittent CAN gateway fault rated CRITICAL_SAFETY means the in-service bus on Line 4 must stop safely now rather than cover the 3.2 km to the terminus or drive to a depot."
+     "quote": "the in-service bus on Line 4 must stop safely now rather than cover the 3.2 km to the terminus or drive to a depot"
     },
     {
      "by": "Rules",

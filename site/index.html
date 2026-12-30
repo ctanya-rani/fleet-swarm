@@ -78,7 +78,7 @@ table,tbody,tr,td,th{display:block}caption{display:block}tr{border-top:1px solid
 <nav class="in"><span>Fleet Swarm, by <a href="https://chaitanyarani.com/">Chaitanya Rani</a></span><a href="https://github.com/ctanya-rani/fleet-swarm">Code on GitHub</a></nav>
 <header class="in">
 <h1>The AI said keep driving.<br>The brake computer was silent.</h1>
-<p>And the first safety rules allowed it. Now they stop the bus. Fleet Swarm is a prototype that sorts faults on electric buses: fixed rules judge the danger, AI looks for the cause. The buses are invented. Claude’s quotes are real, recorded in December 2026.</p>
+<p>The first safety rules let that happen. Press Next to see the mistake and the fix. In this prototype, rules decide what is dangerous, AI looks for the cause, and a person approves the repair. The buses are invented. Claude’s answers are real, recorded in December 2026.</p>
 </header>
 <main class="in">
 <div class="tabs" id="tabs" role="group" aria-label="Choose a fault"></div>
@@ -99,11 +99,11 @@ table,tbody,tr,td,th{display:block}caption{display:block}tr{border-top:1px solid
 <div id="say" aria-live="polite"></div>
 </div>
 
-<section><h2>What the checks stop</h2>
-<p>The same 50 invented cases, run twice with sabotaged agents that make up manual pages, misquote, crash or say “do nothing”. Each square is a case. Red means an unsafe order got out.</p>
+<section><h2>When the AI goes wrong</h2>
+<p>50 invented faults, run twice with a stand-in AI built to misquote the manual, crash or say “do nothing”. Each square is one fault. Red means an unsafe order got out.</p>
 <div class="half" style="margin-top:20px"><div><h3 id="offh"></h3><div class="dots" id="off"></div></div><div><h3 id="onh"></h3><div class="dots" id="on"></div></div></div>
 <p style="margin-top:16px">The zero is what the checks are built to give, so it proves the lock works, not that the AI is safe. How often Claude proposes something unsafe has not been measured. In the one recorded case, it did, until the rules changed.</p>
-<table><caption>Same 50 cases, no sabotage and no AI</caption><tbody id="res"></tbody></table>
+<table><caption>Same 50 faults, handled without any AI</caption><tbody id="res"></tbody></table>
 </section>
 
 <section><h2>What is still wrong</h2>
@@ -164,7 +164,7 @@ $('back').onclick=()=>{i--;draw()};
 draw();
 let w=innerWidth;addEventListener('resize',()=>{if(innerWidth!==w){w=innerWidth;draw()}});
 const {off,on}=DATA.sabotage,dots=f=>Array.from({length:50},(_,k)=>`<i${f(k)?' class="x"':''}></i>`).join('');
-$('offh').textContent=`Checks off: ${off.length} unsafe orders`;$('onh').textContent=`Checks on: ${on}`;
+$('offh').textContent=`Safety checks off: ${off.length} unsafe orders`;$('onh').textContent=`Safety checks on: ${on}`;
 $('off').innerHTML=dots(k=>off.includes(k));$('on').innerHTML=dots(k=>k<on);
 const R=DATA.results,f=t=>t.replace('/',' of ');
 $('res').innerHTML=[['Dangerous faults caught',R.critical_recall,'The first version missed 3. Then the answer key itself proved wrong on 4 silent-brake cases. All were fixed on these same cases, so expect worse on new ones.'],['Sensor glitches ignored',R.noise_suppressed,'All invented by the same author as the rules.'],['Cause named correctly',R.root_cause_correct,'By keyword matching. That leaves AI only four cases to win, so the test is too easy to show AI is worth adding.']].map(([a,b,c])=>`<tr><th scope="row">${a}</th><td>${f(b)}</td><td>${c}</td></tr>`).join('');
